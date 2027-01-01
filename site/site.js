@@ -29,7 +29,7 @@ const clock = (t, zone = home) => new Intl.DateTimeFormat('en-US', { timeZone: z
 const weekdayIn = (t, zone) => new Intl.DateTimeFormat('en-US', { timeZone: zone, weekday: 'short' }).format(t)
 
 let today = wall(Date.now(), home).day
-const view = { selected: today, anchor: today, compact: false, theme: 'red', dark: false, pinned: false, adding: false, typed: '', closed: false, icon: 'classic' }
+const view = { selected: today, anchor: today, compact: false, theme: 'red', dark: true, pinned: false, adding: false, typed: '', closed: false, icon: 'classic' }
 const narrow = matchMedia('(max-width: 779px)')
 
 // MARK: Made-up events
@@ -273,7 +273,7 @@ function dress() {
   for (const [k, v] of Object.entries(vars(themes[view.theme], view.dark))) root.style.setProperty('--' + k, v)
   root.dataset.theme = view.theme
   for (const b of $('themes').children) b.setAttribute('aria-pressed', b.dataset.theme === view.theme)
-  $('dark').setAttribute('aria-pressed', view.dark)
+  $('dark').setAttribute('aria-pressed', !view.dark)
 }
 $('themes').append(...names.map(name => {
   const b = el('button', { type: 'button', title: name[0].toUpperCase() + name.slice(1), ariaLabel: name, onclick: () => { view.theme = name; dress(); did('theme') } }, el('i'))
