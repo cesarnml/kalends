@@ -135,6 +135,7 @@ section p { max-width: 54ch; }
 .kin li a { display: flex; align-items: center; gap: 18px; text-decoration: none; font-size: 17px; line-height: 1.35; } .kin img { flex: none; border-radius: 15px; } .kin b { display: block; font-size: 21px; letter-spacing: -.03em; } .kin li a:hover b { text-decoration: underline; }
 footer { padding-block: 34px; background: var(--ink); color: #c6c6cd; font-size: 15px; } footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 40px; } footer p { max-width: 62ch; }
 
+.install .brew { margin-top: 24px; } .get i { font-style: normal; }
 @media (min-width: 1480px) { .hero .wrap { --s: 1.06; } }
 @media (max-width: 1420px) { .hero .wrap { --s: .88; } }
 @media (max-width: 1240px) { .hero .wrap { --s: .82; } h1 { font-size: clamp(52px, 6.5vw, 82px); } .pitch p { font-size: 19px; } .hero .wrap { min-height: 0; } .pitch { padding-block: 52px 52px; } .month li { font-size: 15px; padding: 10px; } }

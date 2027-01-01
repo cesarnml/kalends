@@ -3,7 +3,7 @@
 Agreed with Cesar on January 1, 2027.
 
 ## Why
-Qbix's Calendars had the best design of the small menu bar calendars, but it is Intel only and abandoned. Staying true to its look matters more than adding features. The one real addition is world clocks, because Cesar contracts for people in Europe, the UK and the US.
+Qbix's Calendars had the best design of the small menu bar calendars, but it is Intel only and abandoned. Staying true to its look matters more than adding features. The one real addition is world clocks, because Cesar works with people in several time zones.
 
 ## Decided
 - Red is the default theme and comes first. Six more follow it: Midnight, Forest, Ocean, Grape, Graphite and Paper. A theme covers every month: no themes per month, photo backgrounds or opacity.

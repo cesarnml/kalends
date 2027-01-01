@@ -53,4 +53,4 @@ The first build downloads Sparkle and checks its hash. `assets/dmg/make-backgrou
 
 ## License
 
-[MIT](LICENSE)
+Kalends is free and open source under the [MIT license](LICENSE).
