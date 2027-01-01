@@ -13,7 +13,7 @@ Qbix's Calendars had the best design of the small menu bar calendars, but it is 
 - Adding an event is one typed line, not a form: Apple Calendar already has the form. A city right after the time means that city's time.
 - A pin keeps the calendar open, and events with a video call get a Join button. No tasks and no other views.
 - Changing how the calendar looks in Settings shows the calendar, and it stays up until Settings closes.
-- The name is Kalends, for the first day of the Roman month and the root of "calendar". The domain is getkalends.app, to be bought at 1.0.
+- The name is Kalends, for the first day of the Roman month and the root of "calendar". It lives at trykalends.vercel.app: Kalends is free, so no domain to buy (Cesar, 2027-01-01).
 
 - The menu bar icon starts as the weekday over the number (Cesar, 2027-01-01). It says the day and date, so the Mac's clock can go back to only telling the time. The wall calendar is the homage to Calendars.
 - The page sells with a short claim and something to try, not with lists. No history of the name, no clothing jokes ("dressed"), and examples have to sell Kalends too.
@@ -32,4 +32,4 @@ Qbix's Calendars had the best design of the small menu bar calendars, but it is 
 - Sparkle runs its installer outside the sandbox through `Installer.xpc`. Its downloader isn't included because Kalends can already go online.
 
 ## Order
-1. The app in red (done). 2. Weather and more themes (done). 3. DMG, Sparkle and Homebrew (built, not published). 4. App Store.
+1. The app in red (done). 2. Weather and more themes (done). 3. DMG, Sparkle and Homebrew (done, 1.0 on 2027-01-01). 4. App Store.
