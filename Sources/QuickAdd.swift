@@ -17,9 +17,10 @@ enum QuickAdd {
         let part = partOfDay(&line)
         let clock = time(&line, cities, part)
         if clock == nil, let wait = delay(&line) {
+            let length = line.take(#"(?<!\S)for\s+"# + lengthPattern, if: { length($0) != nil }).flatMap(length)  // "Nap in 2 hours for 30 min"
             let title = line.title
             let start = Date(timeIntervalSince1970: (now.timeIntervalSince1970 / 60).rounded(.up) * 60 + Double(wait) * 60)
-            return title.isEmpty ? nil : Draft(title: title, start: start, end: start.addingTimeInterval(3600), allDay: false)
+            return title.isEmpty ? nil : Draft(title: title, start: start, end: start.addingTimeInterval(Double(length ?? 60) * 60), allDay: false)
         }
         let calendar = clock?.city.map { Grid.calendar(firstWeekday: home.firstWeekday, timeZone: $0.timeZone) } ?? home
         // "Tuesday 3pm New York" is New York's Tuesday.

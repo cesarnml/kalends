@@ -1,10 +1,10 @@
 # Kalends
 
-Your menu bar has a date.
+There are other menu bar calendars. Kalends is the pretty one.
 
 Kalends is a menu bar calendar for Apple silicon Macs, macOS 14 or later. It's a homage to Calendars by Qbix, which never made the move to Apple silicon and stops opening in macOS 28. The code and artwork are new.
 
-- **Four icons:** a red-topped wall calendar, or the weekday over the number like Calendar in the Dock, each in color or monochrome.
+- **Four icons:** the weekday over the number, like Calendar in the Dock, or a red-topped wall calendar, each in color or monochrome. The first one tells you the day and date, so your Mac's clock doesn't have to.
 - **The month, or two weeks:** with week numbers and a dot for each calendar that has something on.
 - **The day's events:** from Apple Calendar, so your Google and iCloud accounts are already there. Double-click a day to open it in Calendar.
 - **Add an event by typing it:** "Call with Luca Tue 3pm Munich" goes in at your own time. It knows the cities in your clocks, plus UTC, CET, EST, PST and the like.
@@ -49,7 +49,7 @@ The first build downloads Sparkle and checks its hash. `assets/dmg/make-backgrou
 
 ## Website
 
-`site/` is [trykalends.vercel.app](https://trykalends.vercel.app), plain HTML, CSS and JavaScript. The calendar on it reads typed events with a copy of the app's rules, and `bun site-tests.js` runs the app's own examples through it. While `<html>` has the class `soon`, the download buttons stay hidden.
+`site/` is [trykalends.vercel.app](https://trykalends.vercel.app), plain HTML, CSS and JavaScript. The calendar on it reads typed events with a copy of the app's rules, and `bun site-tests.js` runs the app's own examples through it.
 
 ## License
 

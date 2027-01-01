@@ -144,7 +144,8 @@ export function read(text, { chosen, now, cities, home, first = 1, monthFirst = 
   let g
   if (!clock && (g = line.take(R`(?<!\S)in\s+` + lengthPattern, g => length(g) != null))) {
     const start = Math.ceil(now / 6e4) * 6e4 + length(g) * 6e4
-    return line.title ? { title: line.title, start, end: start + 36e5 } : null
+    const taken = line.take(R`(?<!\S)for\s+` + lengthPattern, g => length(g) != null)
+    return line.title ? { title: line.title, start, end: start + (taken ? length(taken) : 60) * 6e4 } : null
   }
   const zone = clock?.city?.zone ?? home, today = wall(now, zone).day
   const named = findDay(line, today, first, monthFirst), title = line.title

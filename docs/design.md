@@ -15,6 +15,9 @@ Qbix's Calendars had the best design of the small menu bar calendars, but it is 
 - Changing how the calendar looks in Settings shows the calendar, and it stays up until Settings closes.
 - The name is Kalends, for the first day of the Roman month and the root of "calendar". The domain is getkalends.app, to be bought at 1.0.
 
+- The menu bar icon starts as the weekday over the number (Cesar, 2027-01-01). It says the day and date, so the Mac's clock can go back to only telling the time. The wall calendar is the homage to Calendars.
+- The page sells with a short claim and something to try, not with lists. No history of the name, no clothing jokes ("dressed"), and examples have to sell Kalends too.
+
 ## Left to the builder
 - Out of the box Kalends is red with dark days and a solid chosen day (Cesar, 2027-01-01): minimal, with the red month heading for a little pop. White days, as in the original, and matching macOS are settings.
 - Week numbers are ISO weeks. The original repeated week 1 in January 2027.

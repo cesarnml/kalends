@@ -129,6 +129,7 @@ for (text, want) in [
     ("Meet 11:00-1:00", "Meet | 2027-01-01 11:00 | 120m"), ("Call at 3.30pm", "Call | 2027-01-01 15:30 | 60m"), ("Meeting 3 p.m.", "Meeting | 2027-01-01 15:00 | 60m"),
     ("Ship version 3.30", "Ship version 3.30 | 2027-01-01"), ("Buy 2m cable", "Buy 2m cable | 2027-01-01"), ("Review 24h race Saturday", "Review 24h race | 2027-01-02"),
     ("Apply for 30 m loan tomorrow", "Apply for 30 m loan | 2027-01-02"), ("Call in 2 hours", "Call | 2027-01-01 11:49 | 60m"), ("Call in 30 min", "Call | 2027-01-01 10:19 | 60m"),
+    ("Nap in 2 hours for 30 min", "Nap | 2027-01-01 11:49 | 30m"), ("Nap for 30 min in 2 hours", "Nap | 2027-01-01 11:49 | 30m"), ("Show off my calendar to Luca Tue 3pm Munich", "Show off my calendar to Luca | 2027-01-05 21:00 | 60m | Munich"),
     ("Call 2pm for 1h30m", "Call | 2027-01-01 14:00 | 90m"), ("Call 2pm 1h 30m", "Call | 2027-01-01 14:00 | 90m"), ("Call 2pm 1h30", "Call | 2027-01-01 14:00 | 90m"), ("Call 2pm 1.5 hours", "Call | 2027-01-01 14:00 | 90m"),
     ("We sat down with Bob 3pm", "We sat down with Bob | 2027-01-01 15:00 | 60m"), ("Dinner Sat with Ana 7pm", "Dinner with Ana | 2027-01-02 19:00 | 60m"), ("brunch sun 11am", "brunch | 2027-01-03 11:00 | 60m"),
     ("Meeting on Tuesday, January 5 at 3pm", "Meeting | 2027-01-05 15:00 | 60m"), ("Meeting Tue Jan 5 3pm", "Meeting | 2027-01-05 15:00 | 60m"),
