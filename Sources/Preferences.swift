@@ -9,6 +9,11 @@ enum IconStyle: String, CaseIterable {
     var title: String { (isModern ? "Weekday and number" : "Classic") + (isMono ? ", monochrome" : "") }
 }
 enum Paper: String, CaseIterable { case white, dark, system }
+/// How the chosen day stands out. Brushed is the original's.
+enum DayStyle: String, CaseIterable {
+    case solid, outline, brushed
+    var title: String { rawValue.capitalized }
+}
 
 struct Shortcut: Codable, Equatable {
     var code: Int
@@ -37,6 +42,7 @@ final class Preferences: ObservableObject {
     @Published var icon: IconStyle { didSet { store.set(icon.rawValue, forKey: "icon") } }
     @Published var paper: Paper { didSet { store.set(paper.rawValue, forKey: "paper") } }
     @Published var theme: ThemeName { didSet { store.set(theme.rawValue, forKey: "theme") } }
+    @Published var dayStyle: DayStyle { didSet { store.set(dayStyle.rawValue, forKey: "dayStyle") } }
     @Published var showsWeather: Bool { didSet { store.set(showsWeather, forKey: "weather") } }
     @Published var unit: TemperatureUnit { didSet { store.set(unit.rawValue, forKey: "unit") } }
     /// The calendar the last typed event went to.
@@ -60,6 +66,7 @@ final class Preferences: ObservableObject {
         icon = IconStyle(rawValue: store.string(forKey: "icon") ?? "") ?? .classic
         paper = Paper(rawValue: store.string(forKey: "paper") ?? "") ?? .white
         theme = ThemeName(rawValue: store.string(forKey: "theme") ?? "") ?? .red
+        dayStyle = DayStyle(rawValue: store.string(forKey: "dayStyle") ?? "") ?? .solid
         showsWeather = store.object(forKey: "weather") as? Bool ?? true
         unit = TemperatureUnit(rawValue: store.string(forKey: "unit") ?? "") ?? .system
         addsTo = store.string(forKey: "addsTo")

@@ -19,6 +19,8 @@ final class CalendarModel: ObservableObject {
     /// Stays open while other apps are used, until it's closed.
     @Published var pinned = false
     @Published private(set) var adding = false
+    /// A new version is waiting. Settings has the button for it.
+    @Published var updateReady = false
     /// Kept when the calendar closes, so looking something up elsewhere doesn't lose it.
     @Published var typed = "" { didSet { problem = nil } }
     @Published private(set) var problem: String?

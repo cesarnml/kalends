@@ -152,12 +152,29 @@ func screenChecks() {
     }.padding(14).background(.gray))
     for name in ThemeName.allCases { for paper in Paper.allCases { store.removePersistentDomain(forName: suite + ".\(name).\(paper)") } }
     p.compact = true; spin(); shoot("compact", root()); p.compact = false; spin()
+    expect(Preferences(store).dayStyle, .solid, "flat unless asked"); p.dayStyle = .outline
+    expect(Preferences(store).dayStyle, .outline, "the chosen day's style is kept"); p.dayStyle = .solid
+    shoot("day-styles", VStack(spacing: 6) {
+        ForEach(ThemeName.allCases, id: \.self) { name in
+            HStack(spacing: 6) {
+                ForEach([false, true], id: \.self) { dark in
+                    ForEach(DayStyle.allCases, id: \.self) { style in
+                        HStack(spacing: 0) {
+                            ForEach([1, 2, 3], id: \.self) { n in
+                                DayCell(day: m.today, number: n, inMonth: true, isToday: n == 1, chosen: n < 3, style: style, events: [], theme: .named(name, dark: dark), s: 1) {}
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }.padding(10).background(.gray))
     source.access = .denied; m.reload(); shoot("denied", root()); source.access = .allowed; m.reload()
     p.scale = 1.6; shoot("large", root()); p.scale = 1
     source.items = (0..<14).map { event("Meeting number \($0 + 1)", .systemBlue, date(2027, 1, 18, 7 + $0), date(2027, 1, 18, 8 + $0)) }
     m.choose(date(2027, 1, 18)); shoot("packed-day", root())
     p.compact = true; spin(); shoot("packed-compact", root()); p.compact = false; spin()
-    shoot("settings", SettingsView(model: m, preferences: p, hotKey: HotKey {}).frame(height: 1080))
+    shoot("settings", SettingsView(model: m, preferences: p, hotKey: HotKey {}, updates: Updates()).frame(height: 1080))
     shoot("icons", VStack(spacing: 0) {
         ForEach([0.15, 0.9], id: \.self) { shade in
             HStack(spacing: 12) {

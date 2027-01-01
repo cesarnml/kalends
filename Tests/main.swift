@@ -164,11 +164,14 @@ for name in ThemeName.allCases {
     for dark in [false, true] {
         let t = Theme.named(name, dark: dark)
         for (what, a, b) in [("title", t.headerText, t.header[0]), ("title, low", t.headerText, t.header[1]), ("numbers", t.number, t.cell), ("today", t.today, t.cell),
-                             ("chosen", t.chosenNumber, t.chosen[1]), ("today, chosen", t.chosenToday, t.chosen[0]), ("week", t.weekNumber, t.week),
+                             ("chosen", t.chosenNumber, t.chosen[1]), ("today, chosen", t.chosenToday, t.chosen[0]), ("chosen, solid", t.chosenNumber, t.chosenFlat), ("week", t.weekNumber, t.week),
                              ("panel", t.panelText, t.panel), ("panel, faint", t.panelFaint, t.panel)] {
             let ratio = contrast(a, b)
             expect(ratio >= (what == "week" ? 3.5 : 4.5), true, "\(name) \(dark ? "dark" : "white") \(what): \(String(format: "%.1f", ratio))")
         }
+        // Today's number is big and bold, so 3 is enough. The flat color also has to stand out from the days around it.
+        expect(contrast(t.chosenToday, t.chosenFlat) >= 3.5, true, "\(name) today, solid: \(contrast(t.chosenToday, t.chosenFlat))")
+        expect(contrast(t.chosenFlat, t.cell) >= 1.3, true, "\(name) \(dark ? "dark" : "white") solid against the days: \(contrast(t.chosenFlat, t.cell))")
     }
 }
 

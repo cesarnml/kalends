@@ -83,7 +83,13 @@ struct MonthView: View {
                 Text(title).font(.custom("Lucida Grande", size: 17 * s).bold()).foregroundStyle(theme.headerText)
                     .shadow(color: .black.opacity(theme.headerIsDark ? 0.75 : 0), radius: 0.5, x: 0, y: 1.2 * s)
                 HStack(spacing: 0) {
-                    button("gearshape.fill", "Settings") { actions.settings() }
+                    button("gearshape.fill", model.updateReady ? "Settings. A new version is ready" : "Settings") { actions.settings() }
+                        .overlay(alignment: .topTrailing) {
+                            if model.updateReady {
+                                Circle().fill(theme.chosen[0]).overlay(Circle().strokeBorder(theme.chosenEdge, lineWidth: 0.5))
+                                    .frame(width: 8 * s, height: 8 * s).padding(3 * s).allowsHitTesting(false)
+                            }
+                        }
                     Group {
                         button("chevron.left.2", "Previous year") { model.move(months: -12) }
                         button("chevron.left", "Previous month") { model.move(months: -1) }
@@ -134,7 +140,7 @@ struct MonthView: View {
                 .overlay(alignment: .trailing) { Rectangle().fill(theme.line.opacity(0.6)).frame(width: 0.5) }
             ForEach(days, id: \.self) { day in
                 DayCell(day: day, number: model.calendar.component(.day, from: day), inMonth: model.isInMonth(day), isToday: day == model.today,
-                        chosen: day == model.selected, events: model.events[day] ?? [], theme: theme, s: s) {
+                        chosen: day == model.selected, style: preferences.dayStyle, events: model.events[day] ?? [], theme: theme, s: s) {
                     // Counting clicks here keeps a single click instant.
                     if NSApp.currentEvent?.clickCount == 2 { actions.show(model.selected) } else { model.click(day) }
                 }
@@ -146,19 +152,20 @@ struct MonthView: View {
 
 struct DayCell: View {
     let day: Date, number: Int
-    let inMonth: Bool, isToday: Bool, chosen: Bool
+    let inMonth: Bool, isToday: Bool, chosen: Bool, style: DayStyle
     let events: [EventItem]
     let theme: Theme, s: CGFloat
     let click: () -> Void
 
     var body: some View {
         ZStack {
-            if chosen { Gold(theme: theme) } else {
+            if !filled {
                 (inMonth ? theme.cell : theme.outside)
                 if !inMonth { Rectangle().strokeBorder(theme.outsideLine.opacity(0.8), lineWidth: 0.75) }
             }
+            if chosen { ChosenDay(theme: theme, style: style, s: s) }
             Text("\(number)").font(.custom("Lucida Grande", size: 18 * s).weight(isToday ? .bold : .regular)).foregroundStyle(color)
-                .shadow(color: .white.opacity(chosen ? 0.45 : 0), radius: 0, y: 1)
+                .shadow(color: .white.opacity(chosen && style == .brushed ? 0.45 : 0), radius: 0, y: 1)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).padding(.leading, 6 * s).padding(.top, 2 * s)
             HStack(spacing: 2.5 * s) {
                 ForEach(Array(dots.enumerated()), id: \.offset) { _, color in
@@ -175,9 +182,12 @@ struct DayCell: View {
         .accessibilityAddTraits(chosen ? [.isButton, .isSelected] : .isButton)
     }
 
+    /// The chosen day has a color of its own behind it.
+    private var filled: Bool { chosen && style != .outline }
+
     private var color: Color {
-        if isToday { return chosen ? theme.chosenToday : theme.today }
-        return chosen ? theme.chosenNumber : inMonth ? theme.number : theme.outsideNumber
+        if isToday { return filled ? theme.chosenToday : theme.today }
+        return filled ? theme.chosenNumber : inMonth ? theme.number : theme.outsideNumber
     }
 
     /// One dot for each calendar with something on that day, up to four.
@@ -185,6 +195,18 @@ struct DayCell: View {
         var seen: [NSColor] = []
         for event in events where !seen.contains(event.color) { seen.append(event.color) }
         return seen.prefix(4).map { Color(nsColor: $0) }
+    }
+}
+
+/// What marks the chosen day.
+struct ChosenDay: View {
+    let theme: Theme, style: DayStyle, s: CGFloat
+    var body: some View {
+        switch style {
+        case .solid: theme.chosenFlat
+        case .outline: Rectangle().strokeBorder(theme.today, lineWidth: 2.5 * s)
+        case .brushed: Gold(theme: theme)
+        }
     }
 }
 

@@ -17,6 +17,14 @@ struct Theme {
     var panel = Color(hex: 0x262626), panelTop = Color(hex: 0x2F2F2F), panelLine = Color(hex: 0x484848)
     var panelText = Color(hex: 0xEDEDED), panelFaint = Color(hex: 0xA6A6A6)
     var panelIsDark = true, headerIsDark = true
+    /// How far along the brushed day's shading the flat color is.
+    var flatness: CGFloat = 0.5
+
+    /// A flat color from the brushed day's shading, strong enough to see on white and light enough to read on.
+    var chosenFlat: Color {
+        let (a, b) = (NSColor(chosen[0]), NSColor(chosen[1]))
+        return Color(nsColor: a.blended(withFraction: flatness, of: b) ?? a)
+    }
 
     /// Colors come in pairs: for white days, then for dark ones.
     private init(dark: Bool, header: (Int, Int), text: Int = 0xFFFFFF, number: (Int, Int), today: (Int, Int), chosen: (Int, Int), edge: Int, chosenNumber: Int, chosenToday: Int) {
@@ -44,6 +52,7 @@ struct Theme {
             var t = Theme(dark: dark, header: (0x24386B, 0x172449), number: (0x4A5878, 0xAFBEDD), today: (0x2451C7, 0x86AAFF),
                           chosen: (0xE6ECF8, 0xB4C3E0), edge: 0x2B3A5E, chosenNumber: 0x26304A, chosenToday: 0x1C3FA8)
             (t.panel, t.panelTop, t.panelLine) = (Color(hex: 0x1A2136), Color(hex: 0x212A44), Color(hex: 0x3A4668))
+            t.flatness = 1  // Any paler and it looks like a day of another month.
             return t
         case .forest:  // moss and old brass
             var t = Theme(dark: dark, header: (0x2F6B45, 0x214E32), number: (0x4F6A55, 0xAACBB1), today: (0xB04A12, 0xFF9A5C),
@@ -61,8 +70,10 @@ struct Theme {
             (t.panel, t.panelTop, t.panelLine) = (Color(hex: 0x261D2E), Color(hex: 0x31263B), Color(hex: 0x50405F))
             return t
         case .graphite:  // no color but today's
-            return Theme(dark: dark, header: (0x555759, 0x3B3D3F), number: (0x5C5E60, 0xC4C6C8), today: (0x0A62D0, 0x6CB0FF),
+            var t = Theme(dark: dark, header: (0x555759, 0x3B3D3F), number: (0x5C5E60, 0xC4C6C8), today: (0x0A62D0, 0x6CB0FF),
                          chosen: (0xEFF0F1, 0xBFC2C5), edge: 0x3F4244, chosenNumber: 0x2B2D2F, chosenToday: 0x0A4DA6)
+            t.flatness = 1
+            return t
         case .paper:  // ink on a desk pad, with the chosen day in red pencil
             var t = Theme(dark: dark, header: dark ? (0x54463A, 0x3D3229) : (0xF3EAD6, 0xE4D7BB), text: dark ? 0xFFFFFF : 0x4B3B28, number: (0x5B4D3C, 0xD8CBB2), today: (0xBE2B22, 0xFF7A68),
                           chosen: (0xF4B7A8, 0xE08C79), edge: 0x8C2E20, chosenNumber: 0x43231C, chosenToday: 0x86120A)
@@ -85,13 +96,13 @@ extension Color {
 
 /// A theme in miniature, for Settings.
 struct ThemeSwatch: View {
-    let theme: Theme, chosen: Bool
+    let theme: Theme, style: DayStyle, chosen: Bool
     var body: some View {
         VStack(spacing: 0) {
             LinearGradient(colors: theme.header, startPoint: .top, endPoint: .bottom).frame(height: 10)
             ZStack(alignment: .topLeading) {
                 theme.cell
-                Gold(theme: theme).frame(width: 17, height: 14).padding(.top, 4).padding(.leading, 11)
+                ChosenDay(theme: theme, style: style, s: 0.5).frame(width: 17, height: 14).padding(.top, 4).padding(.leading, 11)
             }
         }
         .frame(width: 39, height: 32)

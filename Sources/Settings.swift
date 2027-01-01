@@ -7,11 +7,15 @@ struct SettingsView: View {
     @ObservedObject var model: CalendarModel
     @ObservedObject var preferences: Preferences
     @ObservedObject var hotKey: HotKey
+    @ObservedObject var updates: Updates
     @State private var opensAtLogin = SMAppService.mainApp.status == .enabled
     @State private var loginNeedsApproval = false
 
     var body: some View {
         Form {
+            if let version = updates.ready {
+                Section { LabeledContent("Kalends \(version) is ready") { Button("Install Kalends \(version)…") { updates.check() } } }
+            }
             Section("Menu Bar") {
                 LabeledContent("Icon") {
                     HStack(spacing: 8) {
@@ -32,7 +36,7 @@ struct SettingsView: View {
                     VStack(alignment: .trailing, spacing: 3) {
                         HStack(spacing: 1) {
                             ForEach(ThemeName.allCases, id: \.self) { name in
-                                Button { preferences.theme = name } label: { ThemeSwatch(theme: .named(name, dark: preferences.paper == .dark), chosen: preferences.theme == name) }
+                                Button { preferences.theme = name } label: { ThemeSwatch(theme: .named(name, dark: preferences.paper == .dark), style: preferences.dayStyle, chosen: preferences.theme == name) }
                                     .buttonStyle(.plain).help(name.title).accessibilityLabel(name.title).accessibilityAddTraits(preferences.theme == name ? .isSelected : [])
                             }
                         }
@@ -43,6 +47,9 @@ struct SettingsView: View {
                     Text("White").tag(Paper.white)
                     Text("Dark").tag(Paper.dark)
                     Text("Match macOS").tag(Paper.system)
+                }
+                Picker("Chosen day", selection: $preferences.dayStyle) {
+                    ForEach(DayStyle.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
                 Picker("First day of the week", selection: $preferences.firstWeekday) {
                     Text("Match macOS").tag(0)
@@ -88,6 +95,12 @@ struct SettingsView: View {
                             Text(calendar.account).foregroundStyle(.secondary)
                         }
                     }
+                }
+            }
+            if Updates.included {
+                Section("Updates") {
+                    Toggle("Check for updates every day", isOn: Binding(get: { updates.automatic }, set: { updates.automatic = $0 }))
+                    LabeledContent("Kalends \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")") { Button("Check for Updates…") { updates.check() } }
                 }
             }
         }

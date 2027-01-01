@@ -29,6 +29,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private let preferences: Preferences
     let model: CalendarModel
     private let weather: WeatherModel
+    private let updates = Updates()
     private lazy var hotKey = HotKey { [weak self] in self?.toggle() }
     private var item: NSStatusItem!
     private var panel: DropPanel?
@@ -54,6 +55,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         item.button?.action = #selector(iconClicked)
         item.button?.sendAction(on: [.leftMouseDown, .rightMouseDown])
 
+        updates.start()
+        updates.$ready.removeDuplicates().receive(on: DispatchQueue.main).sink { [weak self] in self?.model.updateReady = $0 != nil }.store(in: &watching)
         // macOS's question took the keyboard.
         model.answered = { [weak self] in self?.panel?.makeKey() }
         preferences.$icon.removeDuplicates().receive(on: DispatchQueue.main).sink { [weak self] _ in self?.drawIcon() }.store(in: &watching)
@@ -61,6 +64,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         // Anything that changes what the calendar looks like shows the calendar.
         let looks: [AnyPublisher<Void, Never>] = [
             preferences.$theme.dropFirst().map { _ in }.eraseToAnyPublisher(), preferences.$paper.dropFirst().map { _ in }.eraseToAnyPublisher(),
+            preferences.$dayStyle.dropFirst().map { _ in }.eraseToAnyPublisher(),
             preferences.$firstWeekday.dropFirst().map { _ in }.eraseToAnyPublisher(), preferences.$cities.dropFirst().map { _ in }.eraseToAnyPublisher(),
             preferences.$showsWeather.dropFirst().map { _ in }.eraseToAnyPublisher(), preferences.$unit.dropFirst().map { _ in }.eraseToAnyPublisher(),
             preferences.$hiddenCalendars.dropFirst().map { _ in }.eraseToAnyPublisher(),
@@ -103,11 +107,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         menu.addItem(withTitle: "Kalends \(version)", action: nil, keyEquivalent: "")
         menu.addItem(.separator())
         menu.addItem(withTitle: "Settings…", action: #selector(showSettings), keyEquivalent: ",").target = self
+        if Updates.included {
+            menu.addItem(withTitle: updates.ready.map { "Install Kalends \($0)…" } ?? "Check for Updates…", action: #selector(checkForUpdates), keyEquivalent: "").target = self
+        }
         menu.addItem(withTitle: "Quit Kalends", action: #selector(NSApplication.terminate), keyEquivalent: "q")
         item.menu = menu
         item.button?.performClick(nil)
         item.menu = nil
     }
+
+    @objc private func checkForUpdates() { updates.check() }
 
     // MARK: The calendar
 
@@ -277,7 +286,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             window.title = "Kalends Settings"
             window.isReleasedWhenClosed = false
             window.delegate = self
-            window.contentView = NSHostingView(rootView: SettingsView(model: model, preferences: preferences, hotKey: hotKey))
+            window.contentView = NSHostingView(rootView: SettingsView(model: model, preferences: preferences, hotKey: hotKey, updates: updates))
             window.setContentSize(NSSize(width: 460, height: min(640, screen.visibleFrame.height - 60)))
             window.center()
             settings = window
