@@ -152,6 +152,7 @@ func screenChecks() {
     }.padding(14).background(.gray))
     for name in ThemeName.allCases { for paper in Paper.allCases { store.removePersistentDomain(forName: suite + ".\(name).\(paper)") } }
     p.compact = true; spin(); shoot("compact", root()); p.compact = false; spin()
+    expect(Preferences(UserDefaults(suiteName: suite + ".new")!).paper, .dark, "dark days out of the box")
     expect(Preferences(store).dayStyle, .solid, "flat unless asked"); p.dayStyle = .outline
     expect(Preferences(store).dayStyle, .outline, "the chosen day's style is kept"); p.dayStyle = .solid
     shoot("day-styles", VStack(spacing: 6) {

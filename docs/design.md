@@ -16,7 +16,7 @@ Qbix's Calendars had the best design of the small menu bar calendars, but it is 
 - The name is Kalends, for the first day of the Roman month and the root of "calendar". The domain is getkalends.app, to be bought at 1.0.
 
 ## Left to the builder
-- The days are white even when macOS is dark, as in the original. Dark and matching macOS are settings.
+- Out of the box Kalends is red with dark days and a solid chosen day (Cesar, 2027-01-01): minimal, with the red month heading for a little pop. White days, as in the original, and matching macOS are settings.
 - Week numbers are ISO weeks. The original repeated week 1 in January 2027.
 - A click never turns the page, so the second click of a double-click lands on the same day.
 - The app is sandboxed from the start because the App Store requires it. Opening Calendar on a day needs the Apple Events exception in `Kalends.entitlements`. If App Review objects, that build opens Calendar without going to the day.

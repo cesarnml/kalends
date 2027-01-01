@@ -64,7 +64,7 @@ final class Preferences: ObservableObject {
         self.store = store
         func load<T: Decodable>(_ key: String) -> T? { store.data(forKey: key).flatMap { try? JSONDecoder().decode(T.self, from: $0) } }
         icon = IconStyle(rawValue: store.string(forKey: "icon") ?? "") ?? .classic
-        paper = Paper(rawValue: store.string(forKey: "paper") ?? "") ?? .white
+        paper = Paper(rawValue: store.string(forKey: "paper") ?? "") ?? .dark
         theme = ThemeName(rawValue: store.string(forKey: "theme") ?? "") ?? .red
         dayStyle = DayStyle(rawValue: store.string(forKey: "dayStyle") ?? "") ?? .solid
         showsWeather = store.object(forKey: "weather") as? Bool ?? true

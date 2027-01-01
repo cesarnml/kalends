@@ -12,7 +12,7 @@ Kalends is a menu bar calendar for Apple silicon Macs, macOS 14 or later. It's a
 - **Pin:** keeps Kalends open while you work in other apps.
 - **World clocks:** up to eight cities, each with its gap from you. Click a day after the clocks change and you see the new gap.
 - **Weather:** the temperature and sky in each of those cities.
-- **Seven themes:** Red, like the original, then Midnight, Forest, Ocean, Grape, Graphite and Paper. Each has white or dark days.
+- **Seven themes:** Red, like the original, then Midnight, Forest, Ocean, Grape, Graphite and Paper. Each has dark or white days, and Kalends starts with Red and dark.
 - **The day you pick:** solid, outlined or brushed.
 - **Updates:** Kalends checks once a day and puts a gold dot on the gear when there's a new version.
 
