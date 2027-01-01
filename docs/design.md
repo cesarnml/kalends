@@ -1,0 +1,24 @@
+# Kalends design
+
+Agreed with Cesar on January 1, 2027.
+
+## Why
+Qbix's Calendars had the best design of the small menu bar calendars, but it is Intel only and abandoned. Staying true to its look matters more than adding features. The one real addition is world clocks, because Cesar contracts for people in Europe, the UK and the US.
+
+## Decided
+- Red is the default theme and comes first. About six more follow. A theme covers every month: no themes per month, photo backgrounds or opacity.
+- World clocks show live times and the gap from here. No slider for trying other hours.
+- Events come from Apple Calendar only. No accounts of our own.
+- Three ways to get it from one codebase: a notarized download with Sparkle, Homebrew, and the App Store (built without Sparkle).
+- The name is Kalends, for the first day of the Roman month and the root of "calendar". The domain is getkalends.app, to be bought at 1.0.
+
+## Left to the builder
+- The days are white even when macOS is dark, as in the original. Dark and matching macOS are settings.
+- Week numbers are ISO weeks. The original repeated week 1 in January 2027.
+- A click never turns the page, so the second click of a double-click lands on the same day.
+- The app is sandboxed from the start because the App Store requires it. Opening Calendar on a day needs the Apple Events exception in `Kalends.entitlements`. If App Review objects, that build opens Calendar without going to the day.
+- City coordinates are saved for the weather.
+- Nothing runs while the calendar is closed: no timers and no fetching.
+
+## Order
+1. The app in red. 2. Weather and more themes. 3. DMG, Sparkle and Homebrew. 4. App Store.

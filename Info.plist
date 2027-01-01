@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleIdentifier</key><string>com.cesar.Kalends</string>
+	<key>CFBundleName</key><string>Kalends</string>
+	<key>CFBundleDisplayName</key><string>Kalends</string>
+	<key>CFBundleExecutable</key><string>Kalends</string>
+	<key>CFBundleIconFile</key><string>AppIcon</string>
+	<key>CFBundlePackageType</key><string>APPL</string>
+	<key>CFBundleShortVersionString</key><string>0.1.0</string>
+	<key>CFBundleVersion</key><string>1</string>
+	<key>LSMinimumSystemVersion</key><string>14.0</string>
+	<key>LSApplicationCategoryType</key><string>public.app-category.productivity</string>
+	<key>LSUIElement</key><true/>
+	<key>NSCalendarsFullAccessUsageDescription</key><string>Kalends shows your events next to the calendar. They stay on this Mac.</string>
+	<key>NSAppleEventsUsageDescription</key><string>Kalends opens Calendar on the day you double-click.</string>
+</dict>
+</plist>

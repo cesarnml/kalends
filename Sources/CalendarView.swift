@@ -1,0 +1,362 @@
+// The calendar that drops from the menu bar, with the chosen day's events and the world clocks beside it or below it.
+import SwiftUI
+
+struct Actions {
+    var settings: () -> Void = {}
+    var show: (Date) -> Void = { _ in }
+    var allowCalendars: () -> Void = {}
+    var resized: (CGSize) -> Void = { _ in }
+}
+
+/// Sizes at a scale of 1, which is the original's size.
+enum Size {
+    static let cell = CGSize(width: 59, height: 47), week: CGFloat = 25, header: CGFloat = 48, panel: CGFloat = 300
+    static let month = CGSize(width: week + cell.width * 7, height: header + cell.height * 6)
+    /// The tallest the panel gets in compact view.
+    static let compactPanel: CGFloat = 420
+    static let compact = CGSize(width: month.width, height: header + cell.height * 2)
+}
+
+struct RootView: View {
+    @ObservedObject var model: CalendarModel
+    @ObservedObject var preferences: Preferences
+    @Environment(\.colorScheme) private var scheme
+    /// The side panel goes on the right when there's no room on the left.
+    var panelOnRight = false
+    /// Stands still in tests.
+    var fixedNow: Date?
+    var actions = Actions()
+
+    private var theme: Theme { .red(dark: preferences.paper == .dark || (preferences.paper == .system && scheme == .dark)) }
+
+    var body: some View {
+        let s = preferences.size
+        Group {
+            if preferences.compact {
+                VStack(spacing: 0) { month(s); side(s, width: Size.month.width * s, limit: Size.compactPanel * s) }
+            } else {
+                HStack(alignment: .top, spacing: 0) {
+                    if !panelOnRight { side(s, width: Size.panel * s, limit: Size.month.height * s) }
+                    month(s)
+                    if panelOnRight { side(s, width: Size.panel * s, limit: Size.month.height * s) }
+                }
+            }
+        }
+        .fixedSize()
+        .background(GeometryReader { box in Color.clear.onChange(of: box.size, initial: true) { _, size in actions.resized(size) } })
+        // The calendar's own corner stays put while the window catches up with its new size.
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: panelOnRight ? .topLeading : .topTrailing)
+    }
+
+    private func month(_ s: CGFloat) -> some View { MonthView(model: model, preferences: preferences, theme: theme, s: s, actions: actions) }
+    private func side(_ s: CGFloat, width: CGFloat, limit: CGFloat) -> some View {
+        SidePanel(model: model, preferences: preferences, theme: theme, s: s, limit: limit, fixedNow: fixedNow, actions: actions).frame(width: width)
+    }
+}
+
+// MARK: - Month
+
+struct MonthView: View {
+    @ObservedObject var model: CalendarModel
+    @ObservedObject var preferences: Preferences
+    let theme: Theme, s: CGFloat
+    let actions: Actions
+    @State private var hovering = false
+
+    var body: some View {
+        VStack(spacing: 0) {
+            header
+            ForEach(0..<model.days.count / 7, id: \.self) { week($0) }
+        }
+        .frame(width: Size.month.width * s)
+        .overlay(alignment: .bottomTrailing) { ResizeCorner(preferences: preferences, color: theme.weekNumber) }
+        .overlay(Rectangle().strokeBorder(.black.opacity(0.35), lineWidth: 0.5).allowsHitTesting(false))
+        .onHover { hovering = $0 }
+    }
+
+    private var header: some View {
+        let symbols = model.calendar.shortStandaloneWeekdaySymbols, first = model.calendar.firstWeekday - 1
+        return VStack(spacing: 0) {
+            ZStack {
+                Text(title).font(.custom("Lucida Grande", size: 17 * s).bold()).foregroundStyle(theme.headerText)
+                    .shadow(color: .black.opacity(0.75), radius: 0.5, x: 0, y: 1.2 * s)
+                HStack(spacing: 0) {
+                    button("gearshape.fill", "Settings") { actions.settings() }
+                    Group {
+                        button("chevron.left.2", "Previous year") { model.move(months: -12) }
+                        button("chevron.left", "Previous month") { model.move(months: -1) }
+                    }.opacity(hovering ? 1 : 0)
+                    Spacer()
+                    Group {
+                        button("chevron.right", "Next month") { model.move(months: 1) }
+                        button("chevron.right.2", "Next year") { model.move(months: 12) }
+                    }.opacity(hovering ? 1 : 0)
+                    button(preferences.compact ? "rectangle.expand.vertical" : "rectangle.compress.vertical", preferences.compact ? "Full view" : "Compact view") {
+                        preferences.compact.toggle()
+                    }
+                }
+                .padding(.horizontal, 6 * s)
+                .animation(.easeOut(duration: 0.12), value: hovering)
+            }
+            .frame(height: 31 * s)
+            HStack(spacing: 0) {
+                Color.clear.frame(width: Size.week * s)
+                ForEach(0..<7, id: \.self) { i in
+                    Text(symbols[(first + i) % 7]).font(.custom("Lucida Grande", size: 9 * s)).foregroundStyle(theme.headerText)
+                        .frame(width: Size.cell.width * s)
+                }
+            }
+            .frame(height: 17 * s)
+        }
+        .background(LinearGradient(colors: theme.header, startPoint: .top, endPoint: .bottom))
+        .overlay(alignment: .top) { Rectangle().fill(.white.opacity(0.18)).frame(height: 1) }
+    }
+
+    private var title: String {
+        model.month.formatted(Date.FormatStyle(locale: .autoupdatingCurrent, calendar: model.calendar, timeZone: model.calendar.timeZone).month(.wide).year())
+    }
+
+    private func button(_ symbol: String, _ name: String, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol).font(.system(size: 12.5 * s, weight: .bold)).foregroundStyle(theme.headerText)
+                .shadow(color: .black.opacity(0.6), radius: 0.5, y: 1).frame(width: 30 * s, height: 28 * s).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).help(name).accessibilityLabel(name)
+    }
+
+    private func week(_ row: Int) -> some View {
+        let days = Array(model.days[row * 7..<row * 7 + 7])
+        return HStack(spacing: 0) {
+            Text("\(Grid.weekNumber(days, model.calendar))").font(.custom("Lucida Grande", size: 8.5 * s)).foregroundStyle(theme.weekNumber)
+                .frame(width: Size.week * s, height: Size.cell.height * s).background(theme.week)
+                .overlay(alignment: .trailing) { Rectangle().fill(theme.line.opacity(0.6)).frame(width: 0.5) }
+            ForEach(days, id: \.self) { day in
+                DayCell(day: day, number: model.calendar.component(.day, from: day), inMonth: model.isInMonth(day), isToday: day == model.today,
+                        chosen: day == model.selected, events: model.events[day] ?? [], theme: theme, s: s) {
+                    // Counting clicks here keeps a single click instant.
+                    if NSApp.currentEvent?.clickCount == 2 { actions.show(model.selected) } else { model.click(day) }
+                }
+            }
+        }
+        .overlay(alignment: .top) { Rectangle().fill(theme.line.opacity(0.55)).frame(height: 0.5) }
+    }
+}
+
+struct DayCell: View {
+    let day: Date, number: Int
+    let inMonth: Bool, isToday: Bool, chosen: Bool
+    let events: [EventItem]
+    let theme: Theme, s: CGFloat
+    let click: () -> Void
+
+    var body: some View {
+        ZStack {
+            if chosen { Gold(theme: theme) } else {
+                (inMonth ? theme.cell : theme.outside)
+                if !inMonth { Rectangle().strokeBorder(theme.outsideLine.opacity(0.8), lineWidth: 0.75) }
+            }
+            Text("\(number)").font(.custom("Lucida Grande", size: 18 * s).weight(isToday ? .bold : .regular)).foregroundStyle(color)
+                .shadow(color: .white.opacity(chosen ? 0.45 : 0), radius: 0, y: 1)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).padding(.leading, 6 * s).padding(.top, 2 * s)
+            HStack(spacing: 2.5 * s) {
+                ForEach(Array(dots.enumerated()), id: \.offset) { _, color in
+                    Circle().fill(color).overlay(Circle().strokeBorder(.black.opacity(0.25), lineWidth: 0.5)).frame(width: 5.5 * s, height: 5.5 * s)
+                }
+            }
+            .frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, 7 * s)
+        }
+        .frame(width: Size.cell.width * s, height: Size.cell.height * s)
+        .contentShape(Rectangle())
+        .onTapGesture(perform: click)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(day.formatted(date: .complete, time: .omitted) + (events.isEmpty ? "" : ", \(events.count) \(events.count == 1 ? "event" : "events")"))
+        .accessibilityAddTraits(chosen ? [.isButton, .isSelected] : .isButton)
+    }
+
+    private var color: Color {
+        if isToday { return chosen ? theme.chosenToday : theme.today }
+        return chosen ? theme.chosenNumber : inMonth ? theme.number : theme.outsideNumber
+    }
+
+    /// One dot for each calendar with something on that day, up to four.
+    private var dots: [Color] {
+        var seen: [NSColor] = []
+        for event in events where !seen.contains(event.color) { seen.append(event.color) }
+        return seen.prefix(4).map { Color(nsColor: $0) }
+    }
+}
+
+/// Brushed gold with a burnt edge, for the chosen day.
+struct Gold: View {
+    let theme: Theme
+    var body: some View {
+        ZStack {
+            LinearGradient(colors: theme.chosen, startPoint: .topLeading, endPoint: .bottomTrailing)
+            Canvas { context, size in
+                // The same strokes every time: (where it starts, how wide, how bright).
+                let strokes: [(CGFloat, CGFloat, Double)] = [(0.1, 1, 0.16), (0.28, 3.5, 0.12), (0.4, 0.6, 0.3), (0.62, 2, 0.13), (0.7, 0.5, 0.34), (0.95, 5, 0.1), (1.15, 0.7, 0.24), (1.3, 2.4, 0.1), (1.5, 0.8, 0.18)]
+                for (at, width, light) in strokes {
+                    var path = Path()
+                    path.move(to: CGPoint(x: -2, y: size.height * at))
+                    path.addQuadCurve(to: CGPoint(x: size.width + 2, y: size.height * (at - 0.75)), control: CGPoint(x: size.width * 0.55, y: size.height * (at - 0.3)))
+                    context.stroke(path, with: .color(.white.opacity(light)), lineWidth: width)
+                }
+            }
+            Rectangle().strokeBorder(theme.chosenEdge.opacity(0.55), lineWidth: 3).blur(radius: 2)
+            Rectangle().strokeBorder(theme.chosenEdge.opacity(0.9), lineWidth: 1)
+        }
+        .clipped()
+    }
+}
+
+/// Drag to resize. It follows the pointer on the screen, because the window moves while it grows.
+struct ResizeCorner: View {
+    @ObservedObject var preferences: Preferences
+    let color: Color
+    @State private var start: (mouse: NSPoint, scale: Double)?
+
+    var body: some View {
+        Canvas { context, size in
+            for inset in [0.0, 4, 8] {
+                var path = Path()
+                path.move(to: CGPoint(x: inset + 2, y: size.height - 2))
+                path.addLine(to: CGPoint(x: size.width - 2, y: inset + 2))
+                context.stroke(path, with: .color(color.opacity(0.8)), lineWidth: 1)
+            }
+        }
+        .frame(width: 15, height: 15)
+        .contentShape(Rectangle())
+        .help("Drag to resize")
+        .accessibilityHidden(true)
+        .gesture(DragGesture(minimumDistance: 0, coordinateSpace: .global).onChanged { _ in
+            let mouse = NSEvent.mouseLocation
+            guard let start else { start = (mouse, preferences.size); return }
+            let height = preferences.compact ? Size.compact.height : Size.month.height
+            let across = (mouse.x - start.mouse.x) / Size.month.width, down = (start.mouse.y - mouse.y) / height
+            let change = abs(across) > abs(down) ? across : down
+            preferences.scale = min(max(start.scale + change, Preferences.scales.lowerBound), preferences.roomFor)
+        }.onEnded { _ in start = nil })
+    }
+}
+
+// MARK: - Side panel
+
+struct SidePanel: View {
+    @ObservedObject var model: CalendarModel
+    @ObservedObject var preferences: Preferences
+    let theme: Theme, s: CGFloat, limit: CGFloat
+    let fixedNow: Date?
+    let actions: Actions
+
+    var body: some View {
+        let events = model.events[model.selected] ?? []
+        VStack(spacing: 0) {
+            HStack {
+                Text(heading).font(.custom("Trebuchet MS", size: 12 * s)).foregroundStyle(theme.panelFaint).lineLimit(1)
+                Spacer()
+                Button { actions.show(model.selected) } label: {
+                    Image(systemName: "calendar").font(.system(size: 12 * s)).foregroundStyle(theme.panelFaint).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain).help("Show this day in Calendar").accessibilityLabel("Show this day in Calendar")
+            }
+            .padding(.horizontal, 9 * s).frame(height: 26 * s).background(theme.panelTop)
+            line
+            if model.access == .denied { denied; if !preferences.cities.isEmpty { line } }
+            else if !events.isEmpty {
+                // Scrolls only when the day is too full to fit.
+                ViewThatFits(in: .vertical) {
+                    list(events)
+                    ScrollView { list(events) }
+                }
+                if !preferences.cities.isEmpty { line }
+            }
+            if !preferences.cities.isEmpty { clocks }
+        }
+        .frame(maxHeight: limit, alignment: .top)
+        .fixedSize(horizontal: false, vertical: true)
+        .background(theme.panel)
+        .overlay(Rectangle().strokeBorder(theme.panelLine, lineWidth: 1).allowsHitTesting(false))
+    }
+
+    private var line: some View { Rectangle().fill(theme.panelLine).frame(height: 1) }
+
+    private var heading: String {
+        let c = model.calendar
+        let day = model.selected.formatted(Date.FormatStyle(locale: .autoupdatingCurrent, calendar: c, timeZone: c.timeZone).weekday(.wide).month(.wide).day().year())
+        return model.soloTitle.map { "\(day) · \($0)" } ?? day
+    }
+
+    private func list(_ events: [EventItem]) -> some View {
+        VStack(spacing: 0) {
+            ForEach(events) { event in
+                HStack(alignment: .firstTextBaseline, spacing: 7 * s) {
+                    Text(label(event)).font(.custom("Trebuchet MS", size: 11.5 * s)).foregroundStyle(ink(on: event.color))
+                        .lineLimit(1).fixedSize().padding(.horizontal, 5 * s).padding(.vertical, 2 * s)
+                        .background(RoundedRectangle(cornerRadius: 4.5 * s).fill(Color(nsColor: event.color)))
+                    Text(event.title.isEmpty ? "No title" : event.title).font(.custom("Trebuchet MS", size: 12.5 * s)).foregroundStyle(theme.panelText).lineLimit(2)
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 7 * s).padding(.vertical, 4.5 * s)
+                .contentShape(Rectangle())
+                .onTapGesture { if NSApp.currentEvent?.clickCount == 2 { actions.show(model.selected) } }
+                .help(event.title)
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .padding(.vertical, 2 * s)
+    }
+
+    /// An event that began on an earlier day and goes on through this one reads as all day.
+    private func label(_ event: EventItem) -> String {
+        let day = model.selected, next = Grid.add(1, to: day, model.calendar)
+        if event.allDay || (event.start < day && event.end >= next) { return "All Day" }
+        if event.start < day { return "Until \(event.end.formatted(date: .omitted, time: .shortened))" }
+        return event.start.formatted(date: .omitted, time: .shortened)
+    }
+
+    private func ink(on color: NSColor) -> Color {
+        guard let c = color.usingColorSpace(.sRGB) else { return .white }
+        return 0.299 * c.redComponent + 0.587 * c.greenComponent + 0.114 * c.blueComponent > 0.66 ? .black : .white
+    }
+
+    private var denied: some View {
+        VStack(alignment: .leading, spacing: 7 * s) {
+            Text("Kalends needs Full Access to your calendars to show your events.").font(.custom("Trebuchet MS", size: 12 * s)).foregroundStyle(theme.panelText)
+                .fixedSize(horizontal: false, vertical: true)
+            Button("Open Calendar Privacy Settings", action: actions.allowCalendars).controlSize(.small)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading).padding(9 * s)
+    }
+
+    private var clocks: some View {
+        // Ticks on the minute, and only while the calendar is open.
+        TimelineView(.everyMinute) { context in
+            let now = fixedNow ?? context.date
+            VStack(spacing: 0) { ForEach(preferences.cities) { clock($0, now) } }.padding(.vertical, 4 * s)
+        }
+        .layoutPriority(1)
+    }
+
+    private func clock(_ city: City, _ now: Date) -> some View {
+        let reading = ClockReading(city, now: now, chosen: model.selected, home: model.calendar.timeZone)
+        return VStack(alignment: .trailing, spacing: 0) {
+            HStack(alignment: .firstTextBaseline, spacing: 6 * s) {
+                Text(city.name).font(.custom("Trebuchet MS", size: 12.5 * s)).foregroundStyle(theme.panelText).lineLimit(1)
+                Spacer(minLength: 4)
+                if let day = reading.day { Text(day).font(.custom("Trebuchet MS", size: 11 * s)).foregroundStyle(theme.panelFaint).fixedSize() }
+                Text(reading.time).font(.custom("Trebuchet MS", size: 12.5 * s).monospacedDigit()).foregroundStyle(theme.panelText).fixedSize()
+                Text(reading.gap).font(.custom("Trebuchet MS", size: 11 * s)).foregroundStyle(theme.panelFaint).fixedSize().frame(minWidth: 44 * s, alignment: .trailing)
+            }
+            if let then = reading.gapThen {
+                Text("\(then) on \(shortDay)").font(.custom("Trebuchet MS", size: 9.5 * s)).foregroundStyle(theme.panelFaint)
+            }
+        }
+        .padding(.horizontal, 9 * s).padding(.vertical, 2.5 * s)
+        .opacity(reading.awake ? 1 : 0.5)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var shortDay: String {
+        model.selected.formatted(Date.FormatStyle(locale: .autoupdatingCurrent, calendar: model.calendar, timeZone: model.calendar.timeZone).month(.abbreviated).day())
+    }
+}

@@ -1,0 +1,134 @@
+// The calendar with made-up events, checked and drawn without touching the real calendars or the screen.
+import SwiftUI
+
+final class FakeCalendar: EventSource {
+    var access: EventAccess = .allowed
+    var changed: (() -> Void)?
+    var items: [EventItem] = []
+    var asked: [Set<String>] = []
+    func ask(_ done: @escaping () -> Void) { access = .allowed; done() }
+    func calendars() -> [CalendarInfo] {
+        [CalendarInfo(id: "a", title: "Holidays", account: "Subscribed", color: .systemPurple), CalendarInfo(id: "b", title: "Work", account: "Google", color: .systemGreen)]
+    }
+    func events(from: Date, to: Date, in calendars: Set<String>, _ done: @escaping ([EventItem]) -> Void) { asked.append(calendars); done(items) }
+}
+
+func spin() { RunLoop.main.run(until: Date().addingTimeInterval(0.05)) }
+
+func screenChecks() {
+    NSTimeZone.default = bangkok
+    let suite = "kalends.tests.\(ProcessInfo.processInfo.processIdentifier)", store = UserDefaults(suiteName: suite)!
+    defer { store.removePersistentDomain(forName: suite) }
+    let p = Preferences(store), source = FakeCalendar()
+    p.firstWeekday = 2
+    func event(_ title: String, _ color: NSColor, _ start: Date, _ end: Date, allDay: Bool = false) -> EventItem {
+        EventItem(id: title + "\(start)", title: title, color: color, start: start, end: end, allDay: allDay)
+    }
+    source.items = [
+        event("New Year’s Day", .systemPurple, date(2027, 1, 1), date(2027, 1, 1, 23, 59), allDay: true),
+        event("Martin Luther King Jr. Day", .systemPurple, date(2027, 1, 18), date(2027, 1, 18, 23, 59), allDay: true),
+        event("Sprint review with the Munich team", .systemGreen, date(2027, 1, 18, 15), date(2027, 1, 18, 16)),
+        event("Night train", .systemYellow, date(2027, 1, 18, 21), date(2027, 1, 19, 7)),
+        event("Groundhog Day", .systemPurple, date(2027, 2, 2), date(2027, 2, 2, 23, 59), allDay: true),
+    ]
+    var clock = now
+    let m = CalendarModel(p, source, clock: { clock })
+    let c = p.calendar
+    func day(_ d: Date) -> String { let x = c.dateComponents([.year, .month, .day], from: d); return "\(x.year!)-\(x.month!)-\(x.day!)" }
+
+    m.open()
+    expect(day(m.selected), "2027-1-1", "opens on today")
+    expect(m.events[date(2027, 1, 19)]?.map(\.title), ["Night train"], "an overnight event is on both days")
+    m.click(date(2027, 2, 2))
+    expect(day(m.month), "2027-1-1", "a click on a gray day doesn't turn the page")
+    m.move(months: 1)
+    expect(day(m.month), "2027-2-1", "one month on from January, whatever gray day is chosen")
+    m.choose(date(2027, 1, 31)); m.move(months: 1)
+    expect(day(m.selected), "2027-2-28", "January 31 plus a month")
+    m.move(days: 1)
+    expect(day(m.month), "2027-3-1", "arrow keys turn the page")
+    m.move(months: -12)
+    expect(day(m.selected), "2026-3-1", "a year back")
+
+    m.choose(date(2027, 1, 18)); p.compact = true; spin()
+    expect([m.days.count, c.component(.day, from: m.days[0])], [14, 18], "compact starts on the chosen week")
+    m.move(days: 8)
+    expect(c.component(.day, from: m.days[0]), 18, "the second week is in view, so nothing moves")
+    m.move(days: 7)
+    expect(day(m.days[0]), "2027-2-1", "then it does")
+    p.compact = false; spin()
+    expect(m.days.count, 42, "back to the full view")
+
+    m.soloCalendar(1)
+    expect(source.asked.last, ["b"], "one calendar on its own"); expect(m.soloTitle, "Work", "its name")
+    m.soloCalendar(1); expect(source.asked.last, ["a", "b"], "and back to all")
+    m.soloCalendar(7); expect(m.soloTitle, nil, "no eighth calendar")
+    p.hiddenCalendars = ["a"]; spin()
+    expect(source.asked.last, ["b"], "a hidden calendar isn't fetched")
+    p.hiddenCalendars = []; spin()
+
+    m.choose(m.today); clock = date(2027, 1, 2, 0, 1); m.dateChanged()
+    expect(day(m.selected), "2027-1-2", "midnight moves today along")
+    m.choose(date(2027, 1, 20)); clock = date(2027, 1, 3, 0, 1); m.dateChanged()
+    expect(day(m.selected), "2027-1-20", "but not another chosen day")
+    m.close(); let count = source.asked.count; source.changed?()
+    expect(source.asked.count, count, "nothing is fetched while closed")
+    clock = now; m.open()
+
+    p.shortcut = nil; p.cities = [munich]; p.icon = .modern; p.scale = 1.5
+    let again = Preferences(store)
+    expect(again.shortcut, nil, "a cleared shortcut stays cleared"); expect(again.cities, [munich], "cities are kept")
+    expect(again.icon, .modern, "icon is kept"); expect(again.scale, 1.5, "size is kept")
+    p.shortcut = .original; expect(Preferences(store).shortcut?.title, "⇧⌘K", "shortcut title")
+    p.cities = City.starters; p.scale = 1
+
+    p.scale = 2; p.roomFor = 1.2
+    expect([p.size, Preferences(store).scale], [1.2, 2], "a small screen doesn't change the saved size")
+    p.scale = 1; p.roomFor = Preferences.scales.upperBound
+    p.compact = true; spin(); clock = date(2027, 1, 12, 9); m.close(); m.open()
+    expect(day(m.days[0]), "2027-1-11", "a week later, compact opens on the new week")
+    clock = now; p.compact = false; spin(); m.close(); m.open()
+    func press(_ key: String, _ flags: NSEvent.ModifierFlags) -> Shortcut? {
+        NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: flags, timestamp: 0, windowNumber: 0, context: nil, characters: key,
+                         charactersIgnoringModifiers: key, isARepeat: false, keyCode: 40).flatMap(Shortcut.init)
+    }
+    expect(press("K", [.shift, .command]), .original, "the original shortcut can be recorded again")
+    expect(press("w", .command), nil, "⌘W stays everyone's"); expect(press("k", .shift), nil, "⇧K is for typing")
+    expect(press("w", [.command, .option])?.title, "⌥⌘W", "⌥⌘W is fine")
+
+    guard CommandLine.arguments.count > 1 else { return }
+    let folder = URL(fileURLWithPath: CommandLine.arguments[1])
+    try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    func shoot(_ name: String, _ view: some View) {
+        spin()
+        let host = NSHostingView(rootView: view)
+        let window = NSWindow(contentRect: NSRect(origin: .zero, size: host.fittingSize), styleMask: .borderless, backing: .buffered, defer: false)
+        window.contentView = host; host.layoutSubtreeIfNeeded(); spin()
+        let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(host.bounds.width * 2), pixelsHigh: Int(host.bounds.height * 2), bitsPerSample: 8,
+                                   samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
+        rep.size = host.bounds.size
+        host.cacheDisplay(in: host.bounds, to: rep)
+        try! rep.representation(using: .png, properties: [:])!.write(to: folder.appendingPathComponent(name + ".png"))
+    }
+    func root() -> RootView { RootView(model: m, preferences: p, fixedNow: now) }
+    shoot("full", root())
+    m.choose(date(2027, 1, 18)); shoot("busy-day", root())
+    m.choose(date(2027, 4, 2)); shoot("april", root())
+    m.choose(m.today); p.paper = .dark; shoot("dark", root()); p.paper = .white
+    p.compact = true; spin(); shoot("compact", root()); p.compact = false; spin()
+    source.access = .denied; m.reload(); shoot("denied", root()); source.access = .allowed; m.reload()
+    p.scale = 1.6; shoot("large", root()); p.scale = 1
+    source.items = (0..<14).map { event("Meeting number \($0 + 1)", .systemBlue, date(2027, 1, 18, 7 + $0), date(2027, 1, 18, 8 + $0)) }
+    m.choose(date(2027, 1, 18)); shoot("packed-day", root())
+    p.compact = true; spin(); shoot("packed-compact", root()); p.compact = false; spin()
+    shoot("settings", SettingsView(model: m, preferences: p, hotKey: HotKey {}).frame(height: 860))
+    shoot("icons", VStack(spacing: 0) {
+        ForEach([0.15, 0.9], id: \.self) { shade in
+            HStack(spacing: 12) {
+                ForEach([date(2027, 1, 1), date(2027, 1, 28)], id: \.self) { d in
+                    ForEach(IconStyle.allCases, id: \.self) { Image(nsImage: MenuIcon.image($0, d, c)) }
+                }
+            }.padding(8).background(Color(white: shade))
+        }
+    }.scaleEffect(4).frame(width: 560, height: 300))
+}
