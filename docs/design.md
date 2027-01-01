@@ -23,5 +23,10 @@ Qbix's Calendars had the best design of the small menu bar calendars, but it is 
 - Weather comes from Open-Meteo. The plan was Apple's WeatherKit, but Apple doesn't offer it to Developer ID apps, so the direct and Homebrew versions couldn't use it. Open-Meteo is free for apps without subscriptions or ads; charging for Kalends would need their paid plan. Its license requires the credit in Settings.
 - Nothing runs while the calendar is closed: no timers and no fetching.
 
+## Decided at launch (2027-01-01)
+- Flat over textured. Cesar turned down the first, textured DMG window, and the brushed chosen day looked to him like laminate. Solid is the default now, with outline and brushed in Settings.
+- The app asks trykalends.vercel.app for updates and `vercel.json` passes it on, so the files can move without breaking installed copies.
+- Sparkle runs its installer outside the sandbox through `Installer.xpc`. Its downloader isn't included because Kalends can already go online.
+
 ## Order
-1. The app in red (done). 2. Weather and more themes (done). 3. DMG, Sparkle and Homebrew. 4. App Store.
+1. The app in red (done). 2. Weather and more themes (done). 3. DMG, Sparkle and Homebrew (built, not published). 4. App Store.

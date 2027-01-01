@@ -11,11 +11,12 @@ Kalends is a menu bar calendar for Apple silicon Macs, macOS 14 or later. It bri
 - **Join:** events with a Zoom, Meet, Teams, Webex or FaceTime link get a button that opens the call.
 - **Pin:** keeps Kalends open while you work in other apps.
 - **World clocks:** up to eight cities, each with its gap from you. Click a day after the clocks change and you see the new gap.
-
 - **Weather:** the temperature and sky in each of those cities.
 - **Seven themes:** Red, like the original, then Midnight, Forest, Ocean, Grape, Graphite and Paper. Each has white or dark days.
+- **The day you pick:** solid, outlined or brushed.
+- **Updates:** Kalends checks once a day and puts a gold dot on the gear when there's a new version.
 
-Your events stay on your Mac. Kalends goes online for two things: the weather, which sends the rough location of the cities you picked to [Open-Meteo](https://open-meteo.com/), and looking up a city you add, which asks Apple Maps.
+Your events stay on your Mac. Kalends goes online for three things: the weather, which sends the rough location of the cities you picked to [Open-Meteo](https://open-meteo.com/), looking up a city you add, which asks Apple Maps, and checking for a new version of itself.
 
 ## Keys
 
@@ -39,4 +40,17 @@ Your events stay on your Mac. Kalends goes online for two things: the weather, w
 ```bash
 ./test.sh              # checks; ./test.sh build/shots also draws every screen
 ./build.sh install     # builds, signs and copies to /Applications
+./build.sh --store     # the App Store build, without Sparkle, in build/store
+./release.sh --build "What changed"   # notarized DMG, zip and update feed in build/release
+./release.sh "What changed"           # the same, then published on GitHub and Homebrew
 ```
+
+The first build downloads Sparkle and checks its hash. `assets/dmg/make-background.sh` redraws the DMG window.
+
+## Website
+
+`site/` is [trykalends.vercel.app](https://trykalends.vercel.app), plain HTML, CSS and JavaScript. The calendar on it reads typed events with a copy of the app's rules, and `bun site-tests.js` runs the app's own examples through it. While `<html>` has the class `soon`, the download buttons stay hidden.
+
+## License
+
+[MIT](LICENSE)
