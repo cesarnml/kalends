@@ -80,7 +80,7 @@ func screenChecks() {
     expect(again.shortcut, nil, "a cleared shortcut stays cleared"); expect(again.cities, [munich], "cities are kept")
     expect(again.icon, .modern, "icon is kept"); expect(again.scale, 1.5, "size is kept")
     p.shortcut = .original; expect(Preferences(store).shortcut?.title, "⇧⌘K", "shortcut title")
-    p.cities = City.starters; p.scale = 1
+    p.cities = starters; p.scale = 1
 
     p.scale = 2; p.roomFor = 1.2
     expect([p.size, Preferences(store).scale], [1.2, 2], "a small screen doesn't change the saved size")
@@ -110,18 +110,33 @@ func screenChecks() {
         host.cacheDisplay(in: host.bounds, to: rep)
         try! rep.representation(using: .png, properties: [:])!.write(to: folder.appendingPathComponent(name + ".png"))
     }
-    func root() -> RootView { RootView(model: m, preferences: p, fixedNow: now) }
+    let report = #"[{"current":{"temperature_2m":31.7,"weather_code":1,"is_day":1}},{"current":{"temperature_2m":8,"weather_code":61,"is_day":0}},{"current":{"temperature_2m":-2.3,"weather_code":71,"is_day":0}},{"current":{"temperature_2m":3,"weather_code":2,"is_day":0}}]"#
+    let weather = WeatherModel(clock: { now }) { _, done in done(Data(report.utf8)) }
+    weather.refresh(p.cities)
+    func root() -> RootView { RootView(model: m, weather: weather, preferences: p, fixedNow: now) }
     shoot("full", root())
     m.choose(date(2027, 1, 18)); shoot("busy-day", root())
     m.choose(date(2027, 4, 2)); shoot("april", root())
     m.choose(m.today); p.paper = .dark; shoot("dark", root()); p.paper = .white
+    shoot("themes", VStack(spacing: 14) {
+        ForEach(ThemeName.allCases.filter { $0 != .red }, id: \.self) { name in
+            HStack(spacing: 14) {
+                ForEach([Paper.white, .dark], id: \.self) { paper in
+                    let q = Preferences(UserDefaults(suiteName: suite + ".\(name).\(paper)")!)
+                    let _ = (q.theme = name, q.paper = paper, q.firstWeekday = 2, q.cities = p.cities)
+                    RootView(model: m, weather: weather, preferences: q, fixedNow: now).fixedSize()
+                }
+            }
+        }
+    }.padding(14).background(.gray))
+    for name in ThemeName.allCases { for paper in Paper.allCases { store.removePersistentDomain(forName: suite + ".\(name).\(paper)") } }
     p.compact = true; spin(); shoot("compact", root()); p.compact = false; spin()
     source.access = .denied; m.reload(); shoot("denied", root()); source.access = .allowed; m.reload()
     p.scale = 1.6; shoot("large", root()); p.scale = 1
     source.items = (0..<14).map { event("Meeting number \($0 + 1)", .systemBlue, date(2027, 1, 18, 7 + $0), date(2027, 1, 18, 8 + $0)) }
     m.choose(date(2027, 1, 18)); shoot("packed-day", root())
     p.compact = true; spin(); shoot("packed-compact", root()); p.compact = false; spin()
-    shoot("settings", SettingsView(model: m, preferences: p, hotKey: HotKey {}).frame(height: 860))
+    shoot("settings", SettingsView(model: m, preferences: p, hotKey: HotKey {}).frame(height: 1080))
     shoot("icons", VStack(spacing: 0) {
         ForEach([0.15, 0.9], id: \.self) { shade in
             HStack(spacing: 12) {

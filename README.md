@@ -9,6 +9,11 @@ Kalends is a menu bar calendar for Apple silicon Macs, macOS 14 or later. It bri
 - **The day's events:** from Apple Calendar, so your Google and iCloud accounts are already there. Double-click a day to open it in Calendar.
 - **World clocks:** up to eight cities, each with its gap from you. Click a day after the clocks change and you see the new gap.
 
+- **Weather:** the temperature and sky in each of those cities.
+- **Seven themes:** Red, like the original, then Midnight, Forest, Ocean, Grape, Graphite and Paper. Each has white or dark days.
+
+Your events stay on your Mac. Kalends goes online for two things: the weather, which sends the rough location of the cities you picked to [Open-Meteo](https://open-meteo.com/), and looking up a city you add, which asks Apple Maps.
+
 ## Keys
 
 ⇧⌘K opens Kalends from any app. You can change it in Settings.

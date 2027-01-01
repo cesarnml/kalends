@@ -62,18 +62,26 @@ enum Grid {
 struct City: Codable, Hashable, Identifiable {
     var name: String
     var zone: String
-    /// Kept for the weather, which comes later.
+    /// For the weather.
     var latitude: Double?
     var longitude: Double?
 
     var id: String { "\(name)|\(zone)" }
     var timeZone: TimeZone { TimeZone(identifier: zone) ?? .gmt }
+    var place: (latitude: Double, longitude: Double)? {
+        if let latitude, let longitude { return (latitude, longitude) }
+        return nil
+    }
     var isUTC: Bool { zone == "UTC" }
 
     /// As many as fit beside the calendar with room left for events.
     static let most = 8
     static let utc = City(name: "UTC", zone: "UTC")
-    static let starters = [
+    /// The city macOS's own time zone is named after comes first, for its weather.
+    static func starters(home: String = TimeZone.autoupdatingCurrent.identifier) -> [City] {
+        (home.contains("/") && !others.contains { $0.zone == home } ? [ofZone(home)] : []) + others
+    }
+    private static let others = [
         utc,
         City(name: "London", zone: "Europe/London", latitude: 51.5074, longitude: -0.1278),
         City(name: "Munich", zone: "Europe/Berlin", latitude: 48.1374, longitude: 11.5755),
@@ -85,11 +93,37 @@ struct City: Codable, Hashable, Identifiable {
         (id.split(separator: "/").last.map(String.init) ?? id).replacingOccurrences(of: "_", with: " ")
     }
 
+    static func ofZone(_ id: String) -> City {
+        let place = places[id]
+        return City(name: name(ofZone: id), zone: id, latitude: place?.0, longitude: place?.1)
+    }
+
+    /// macOS's list of time zones says where each one's city is, such as "+1345+10031" for Bangkok.
+    private static let places: [String: (Double, Double)] = {
+        let text = (try? String(contentsOfFile: "/usr/share/zoneinfo/zone.tab", encoding: .utf8)) ?? ""
+        var places: [String: (Double, Double)] = [:]
+        for line in text.split(separator: "\n") where !line.hasPrefix("#") {
+            let parts = line.split(separator: "\t")
+            guard parts.count >= 3, let split = parts[1].dropFirst().firstIndex(where: { $0 == "+" || $0 == "-" }),
+                  let latitude = degrees(parts[1][..<split], whole: 2), let longitude = degrees(parts[1][split...], whole: 3) else { continue }
+            places[String(parts[2])] = (latitude, longitude)
+        }
+        return places
+    }()
+
+    /// "+1345" is 13 degrees and 45 minutes. Seconds may follow.
+    private static func degrees(_ text: Substring, whole: Int) -> Double? {
+        let digits = text.dropFirst()
+        guard let degrees = Double(digits.prefix(whole)), let minutes = Double(digits.dropFirst(whole).prefix(2)) else { return nil }
+        let size = degrees + minutes / 60 + (Double(digits.dropFirst(whole + 2)) ?? 0) / 3600
+        return text.hasPrefix("-") ? -size : size
+    }
+
     /// Cities macOS knows without going online: one or two for each time zone.
     static func offline(matching text: String) -> [City] {
         let text = text.trimmingCharacters(in: .whitespaces)
         guard !text.isEmpty else { return [] }
-        let places = TimeZone.knownTimeZoneIdentifiers.filter { $0.contains("/") }.map { City(name: name(ofZone: $0), zone: $0) }
+        let places = TimeZone.knownTimeZoneIdentifiers.filter { $0.contains("/") }.map(ofZone)
         let names = ([utc] + places).filter { $0.name.range(of: text, options: [.caseInsensitive, .diacriticInsensitive, .anchored]) != nil }
         return Array(names.prefix(6))
     }

@@ -29,6 +29,17 @@ struct SettingsView: View {
                 }
             }
             Section("Calendar") {
+                LabeledContent("Theme") {
+                    VStack(alignment: .trailing, spacing: 3) {
+                        HStack(spacing: 1) {
+                            ForEach(ThemeName.allCases, id: \.self) { name in
+                                Button { preferences.theme = name } label: { ThemeSwatch(theme: .named(name, dark: preferences.paper == .dark), chosen: preferences.theme == name) }
+                                    .buttonStyle(.plain).help(name.title).accessibilityLabel(name.title).accessibilityAddTraits(preferences.theme == name ? .isSelected : [])
+                            }
+                        }
+                        Text(preferences.theme.title).font(.callout).foregroundStyle(.secondary)
+                    }
+                }
                 Picker("Days", selection: $preferences.paper) {
                     Text("White").tag(Paper.white)
                     Text("Dark").tag(Paper.dark)
@@ -52,6 +63,17 @@ struct SettingsView: View {
                 }
                 if preferences.cities.count < City.most { CityPicker(preferences: preferences) }
                 else { Text("\(City.most) clocks is the most that fit. Remove one to add another.").font(.callout).foregroundStyle(.secondary) }
+            }
+            Section("Weather") {
+                Toggle("Show the weather in each city", isOn: $preferences.showsWeather)
+                if preferences.showsWeather {
+                    Picker("Temperature", selection: $preferences.unit) {
+                        Text("Match macOS").tag(TemperatureUnit.system)
+                        Text("Celsius").tag(TemperatureUnit.celsius)
+                        Text("Fahrenheit").tag(TemperatureUnit.fahrenheit)
+                    }
+                    Link("Weather data by Open-Meteo.com", destination: URL(string: "https://open-meteo.com/")!).font(.callout)
+                }
             }
             Section("Show Events From") {
                 if model.access != .allowed {

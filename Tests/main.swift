@@ -1,5 +1,5 @@
 // ./test.sh runs these. With a folder as the argument it also draws every screen there as a PNG.
-import AppKit
+import SwiftUI
 
 var failures = 0, checks = 0
 func expect<T: Equatable>(_ got: T, _ want: T, _ what: String, line: Int = #line) {
@@ -56,7 +56,13 @@ func read(_ city: City, _ now: Date = now, chosen: Date? = nil, home: TimeZone =
     ClockReading(city, now: now, chosen: chosen ?? now, home: home, locale: us)
 }
 func plain(_ s: String) -> String { s.replacingOccurrences(of: "\u{202F}", with: " ") }
-let munich = City.starters[2], newYork = City.starters[3]
+let starters = City.starters(home: "Asia/Bangkok")
+let munich = starters[3], newYork = starters[4]
+expect(starters.map(\.name), ["Bangkok", "UTC", "London", "Munich", "New York"], "home comes first")
+expect(starters[0].latitude.map { ($0 * 100).rounded() }, 1375, "where Bangkok is"); expect(starters[0].longitude.map { ($0 * 100).rounded() }, 10052, "and its longitude")
+expect(City.ofZone("America/Sao_Paulo").latitude.map { $0 < -23 && $0 > -24 }, true, "south is negative")
+expect(City.starters(home: "Europe/London").map(\.name), ["UTC", "London", "Munich", "New York"], "no second London")
+expect(City.starters(home: "GMT").first, .utc, "a home with no city")
 expect(plain(read(munich).time), "3:49 AM", "Munich time")
 expect(read(munich).gap, "−6h", "Munich gap")
 expect(read(munich).day, nil, "same day in Munich")
@@ -74,6 +80,46 @@ expect(read(munich, date(2027, 1, 2, 16)).awake, false, "Saturday, 10 AM in Muni
 expect(read(.utc).awake, true, "UTC never sleeps")
 expect(City.offline(matching: "ho chi").first?.zone, "Asia/Ho_Chi_Minh", "offline city search")
 expect(City.offline(matching: "utc").first, .utc, "UTC can be added back")
+
+// Weather
+let one = #"{"current":{"temperature_2m":2.3,"weather_code":2,"is_day":0}}"#, two = #"[{"current":{"temperature_2m":31.7,"weather_code":95,"is_day":1}},\#(one)]"#
+var asked: [URL] = [], reply: Data? = Data(two.utf8), time = now
+let sky = WeatherModel(clock: { time }) { url, done in asked.append(url); done(reply) }
+sky.refresh([starters[0], .utc, munich])
+expect(asked.first?.query, "latitude=13.75,48.14&longitude=100.52,11.58&current=temperature_2m,weather_code,is_day", "UTC has no weather")
+expect(sky.now(in: starters[0], at: now)?.symbol, "cloud.bolt.rain.fill", "a storm in Bangkok")
+expect(sky.now(in: munich, at: now)?.symbol, "cloud.moon.fill", "a cloudy night in Munich")
+time += 600; sky.refresh([munich]); expect(asked.count, 1, "ten minutes is fresh enough")
+time += 900; reply = nil; sky.refresh([munich]); expect(asked.count, 2, "25 isn't")
+expect(sky.now(in: munich, at: time)?.celsius, 2.3, "offline keeps the last reading")
+expect(sky.now(in: munich, at: now + 4 * 3600), nil, "but not for hours")
+reply = Data(one.utf8); sky.refresh([munich]); expect(sky.now(in: munich, at: time)?.fetched, time, "one city by itself")
+expect(WeatherModel.read(Data("{\"error\":true}".utf8), at: now), nil, "an error isn't weather")
+expect(TemperatureUnit.fahrenheit.text(31.7), "89°", "Fahrenheit"); expect(TemperatureUnit.celsius.text(-0.4), "0°", "no minus zero")
+expect(TemperatureUnit.system.text(-5, locale: us), "23°", "American default"); expect(TemperatureUnit.celsius.text(-5), "−5°", "below zero")
+
+// Every theme can be read.
+func contrast(_ a: Color, _ b: Color) -> Double {
+    func light(_ c: Color) -> Double {
+        let c = NSColor(c).usingColorSpace(.sRGB)!
+        func linear(_ v: CGFloat) -> Double { v <= 0.04045 ? Double(v) / 12.92 : pow((Double(v) + 0.055) / 1.055, 2.4) }
+        let p = [linear(c.redComponent), linear(c.greenComponent), linear(c.blueComponent)]
+        return 0.2126 * p[0] + 0.7152 * p[1] + 0.0722 * p[2]
+    }
+    let (x, y) = (light(a), light(b))
+    return (max(x, y) + 0.05) / (min(x, y) + 0.05)
+}
+for name in ThemeName.allCases {
+    for dark in [false, true] {
+        let t = Theme.named(name, dark: dark)
+        for (what, a, b) in [("title", t.headerText, t.header[0]), ("title, low", t.headerText, t.header[1]), ("numbers", t.number, t.cell), ("today", t.today, t.cell),
+                             ("chosen", t.chosenNumber, t.chosen[1]), ("today, chosen", t.chosenToday, t.chosen[0]), ("week", t.weekNumber, t.week),
+                             ("panel", t.panelText, t.panel), ("panel, faint", t.panelFaint, t.panel)] {
+            let ratio = contrast(a, b)
+            expect(ratio >= (what == "week" ? 3.5 : 4.5), true, "\(name) \(dark ? "dark" : "white") \(what): \(String(format: "%.1f", ratio))")
+        }
+    }
+}
 
 screenChecks()
 print(failures == 0 ? "\(checks) checks passed" : "\(failures) of \(checks) checks failed")

@@ -31,6 +31,9 @@ final class Preferences: ObservableObject {
 
     @Published var icon: IconStyle { didSet { store.set(icon.rawValue, forKey: "icon") } }
     @Published var paper: Paper { didSet { store.set(paper.rawValue, forKey: "paper") } }
+    @Published var theme: ThemeName { didSet { store.set(theme.rawValue, forKey: "theme") } }
+    @Published var showsWeather: Bool { didSet { store.set(showsWeather, forKey: "weather") } }
+    @Published var unit: TemperatureUnit { didSet { store.set(unit.rawValue, forKey: "unit") } }
     /// 1 is Sunday, as in Calendar. 0 follows macOS.
     @Published var firstWeekday: Int { didSet { store.set(firstWeekday, forKey: "firstWeekday") } }
     @Published var compact: Bool { didSet { store.set(compact, forKey: "compact") } }
@@ -49,12 +52,15 @@ final class Preferences: ObservableObject {
         func load<T: Decodable>(_ key: String) -> T? { store.data(forKey: key).flatMap { try? JSONDecoder().decode(T.self, from: $0) } }
         icon = IconStyle(rawValue: store.string(forKey: "icon") ?? "") ?? .classic
         paper = Paper(rawValue: store.string(forKey: "paper") ?? "") ?? .white
+        theme = ThemeName(rawValue: store.string(forKey: "theme") ?? "") ?? .red
+        showsWeather = store.object(forKey: "weather") as? Bool ?? true
+        unit = TemperatureUnit(rawValue: store.string(forKey: "unit") ?? "") ?? .system
         firstWeekday = (0...7).contains(store.integer(forKey: "firstWeekday")) ? store.integer(forKey: "firstWeekday") : 0
         compact = store.bool(forKey: "compact")
         let scale = store.double(forKey: "scale")
         self.scale = Self.scales.contains(scale) ? scale : 1
         hiddenCalendars = Set(store.stringArray(forKey: "hiddenCalendars") ?? [])
-        cities = load("cities") ?? City.starters
+        cities = load("cities") ?? City.starters()
         // "null" is a cleared shortcut. Nothing saved means it was never changed.
         shortcut = store.data(forKey: "shortcut") == nil ? .original : load("shortcut")
     }

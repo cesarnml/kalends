@@ -19,6 +19,7 @@ enum Size {
 
 struct RootView: View {
     @ObservedObject var model: CalendarModel
+    @ObservedObject var weather: WeatherModel
     @ObservedObject var preferences: Preferences
     @Environment(\.colorScheme) private var scheme
     /// The side panel goes on the right when there's no room on the left.
@@ -27,7 +28,7 @@ struct RootView: View {
     var fixedNow: Date?
     var actions = Actions()
 
-    private var theme: Theme { .red(dark: preferences.paper == .dark || (preferences.paper == .system && scheme == .dark)) }
+    private var theme: Theme { .named(preferences.theme, dark: preferences.paper == .dark || (preferences.paper == .system && scheme == .dark)) }
 
     var body: some View {
         let s = preferences.size
@@ -50,7 +51,7 @@ struct RootView: View {
 
     private func month(_ s: CGFloat) -> some View { MonthView(model: model, preferences: preferences, theme: theme, s: s, actions: actions) }
     private func side(_ s: CGFloat, width: CGFloat, limit: CGFloat) -> some View {
-        SidePanel(model: model, preferences: preferences, theme: theme, s: s, limit: limit, fixedNow: fixedNow, actions: actions).frame(width: width)
+        SidePanel(model: model, weather: weather, preferences: preferences, theme: theme, s: s, limit: limit, fixedNow: fixedNow, actions: actions).frame(width: width)
     }
 }
 
@@ -79,7 +80,7 @@ struct MonthView: View {
         return VStack(spacing: 0) {
             ZStack {
                 Text(title).font(.custom("Lucida Grande", size: 17 * s).bold()).foregroundStyle(theme.headerText)
-                    .shadow(color: .black.opacity(0.75), radius: 0.5, x: 0, y: 1.2 * s)
+                    .shadow(color: .black.opacity(theme.headerIsDark ? 0.75 : 0), radius: 0.5, x: 0, y: 1.2 * s)
                 HStack(spacing: 0) {
                     button("gearshape.fill", "Settings") { actions.settings() }
                     Group {
@@ -119,7 +120,7 @@ struct MonthView: View {
     private func button(_ symbol: String, _ name: String, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol).font(.system(size: 12.5 * s, weight: .bold)).foregroundStyle(theme.headerText)
-                .shadow(color: .black.opacity(0.6), radius: 0.5, y: 1).frame(width: 30 * s, height: 28 * s).contentShape(Rectangle())
+                .shadow(color: .black.opacity(theme.headerIsDark ? 0.6 : 0), radius: 0.5, y: 1).frame(width: 30 * s, height: 28 * s).contentShape(Rectangle())
         }
         .buttonStyle(.plain).help(name).accessibilityLabel(name)
     }
@@ -186,7 +187,7 @@ struct DayCell: View {
     }
 }
 
-/// Brushed gold with a burnt edge, for the chosen day.
+/// Brushed metal with a burnt edge, for the chosen day. Gold in the red theme.
 struct Gold: View {
     let theme: Theme
     var body: some View {
@@ -243,6 +244,7 @@ struct ResizeCorner: View {
 
 struct SidePanel: View {
     @ObservedObject var model: CalendarModel
+    @ObservedObject var weather: WeatherModel
     @ObservedObject var preferences: Preferences
     let theme: Theme, s: CGFloat, limit: CGFloat
     let fixedNow: Date?
@@ -345,15 +347,30 @@ struct SidePanel: View {
                 Spacer(minLength: 4)
                 if let day = reading.day { Text(day).font(.custom("Trebuchet MS", size: 11 * s)).foregroundStyle(theme.panelFaint).fixedSize() }
                 Text(reading.time).font(.custom("Trebuchet MS", size: 12.5 * s).monospacedDigit()).foregroundStyle(theme.panelText).fixedSize()
-                Text(reading.gap).font(.custom("Trebuchet MS", size: 11 * s)).foregroundStyle(theme.panelFaint).fixedSize().frame(minWidth: 44 * s, alignment: .trailing)
+                Text(reading.gap).font(.custom("Trebuchet MS", size: 11 * s)).foregroundStyle(theme.panelFaint).fixedSize().frame(minWidth: 40 * s, alignment: .trailing)
+                if preferences.showsWeather { sky(city, now) }
             }
             if let then = reading.gapThen {
                 Text("\(then) on \(shortDay)").font(.custom("Trebuchet MS", size: 9.5 * s)).foregroundStyle(theme.panelFaint)
+                    .padding(.trailing, preferences.showsWeather ? 52 * s : 0)
             }
         }
         .padding(.horizontal, 9 * s).padding(.vertical, 2.5 * s)
         .opacity(reading.awake ? 1 : 0.5)
         .accessibilityElement(children: .combine)
+    }
+
+    private func sky(_ city: City, _ now: Date) -> some View {
+        let sky = weather.now(in: city, at: now)
+        return HStack(spacing: 3 * s) {
+            if let sky {
+                Image(systemName: sky.symbol).symbolRenderingMode(theme.panelIsDark ? .multicolor : .monochrome).font(.system(size: 10 * s))
+                    .frame(width: 16 * s).accessibilityLabel(sky.name)
+                Text(preferences.unit.text(sky.celsius)).font(.custom("Trebuchet MS", size: 11.5 * s))
+            }
+        }
+        .foregroundStyle(theme.panelText).fixedSize().frame(width: 46 * s, alignment: .trailing)
+        .help(sky?.name ?? "")
     }
 
     private var shortDay: String {

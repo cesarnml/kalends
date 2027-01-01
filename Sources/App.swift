@@ -28,6 +28,7 @@ final class DropPanel: NSPanel {
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private let preferences: Preferences
     private let model: CalendarModel
+    private let weather: WeatherModel
     private lazy var hotKey = HotKey { [weak self] in self?.toggle() }
     private var item: NSStatusItem!
     private var panel: DropPanel?
@@ -38,7 +39,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var settings: NSWindow?
     private var watching: Set<AnyCancellable> = []
 
-    init(_ preferences: Preferences = Preferences(), _ source: EventSource = AppleCalendar()) {
+    init(_ preferences: Preferences = Preferences(), _ source: EventSource = AppleCalendar(), _ weather: WeatherModel = WeatherModel()) {
+        self.weather = weather
         self.preferences = preferences
         model = CalendarModel(preferences, source)
     }
@@ -113,11 +115,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let calendarX = min(max(iconX - Size.month.width * s / 2, area.minX), area.maxX - Size.month.width * s)
         panelOnRight = calendarX - Size.panel * s < area.minX
         model.open()
+        if preferences.showsWeather { weather.refresh(preferences.cities) }
         let actions = Actions(settings: { [weak self] in self?.showSettings() },
                               show: { [weak self] in self?.showInCalendar($0) },
                               allowCalendars: { [weak self] in self?.close(); Links.calendarPrivacy() },
                               resized: { [weak self] in self?.place($0) })
-        let host = NSHostingView(rootView: RootView(model: model, preferences: preferences, panelOnRight: panelOnRight, actions: actions))
+        let host = NSHostingView(rootView: RootView(model: model, weather: weather, preferences: preferences, panelOnRight: panelOnRight, actions: actions))
         host.sizingOptions = []
         panel.contentView = host
         panel.delegate = self
