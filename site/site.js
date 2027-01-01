@@ -29,7 +29,7 @@ const clock = (t, zone = home) => new Intl.DateTimeFormat('en-US', { timeZone: z
 const weekdayIn = (t, zone) => new Intl.DateTimeFormat('en-US', { timeZone: zone, weekday: 'short' }).format(t)
 
 let today = wall(Date.now(), home).day
-const view = { selected: today, anchor: today, compact: false, theme: 'red', dark: true, pinned: false, adding: false, typed: '', closed: false, icon: 'classic' }
+const view = { selected: today, anchor: today, compact: false, theme: 'red', dark: true, pinned: false, adding: false, typed: '', closed: false, icon: 'modern' }
 const narrow = matchMedia('(max-width: 779px)')
 
 // MARK: Made-up events
@@ -50,8 +50,8 @@ const events = [
 /** Days that come every year or month. */
 function yearly(n) {
   const { m, d } = parts(n), list = []
-  if (d === 1) list.push(m === 1 ? 'New Year’s Day' : 'The kalends. Bills were due today in Rome')
-  const said = { '2-14': 'Your menu bar has a date', '3-15': 'Beware', '4-1': 'Trust nobody', '5-4': 'May the 4th', '10-31': 'Halloween', '12-31': 'Buy a new calendar? No need' }[`${m}-${d}`]
+  if (d === 1) list.push(m === 1 ? 'New Year’s Day' : 'Rent’s due')
+  const said = { '2-14': 'Flowers. Don’t forget', '3-15': 'Beware', '4-1': 'Trust nobody', '5-4': 'May the 4th', '10-31': 'Halloween', '12-31': 'Buy a new calendar? No need' }[`${m}-${d}`]
   if (said) list.push(said)
   return list.map(title => ({ day: n, title, color: C.home }))
 }
@@ -192,10 +192,9 @@ function side() {
 }
 function join() {
   const b = el('button', { type: 'button', className: 'join' }, use('video'), el('span', {}, 'Join'))
-  b.onclick = () => joined(b)
+  b.onclick = call
   return b
 }
-function joined(b) { const s = b.querySelector('span'); s.textContent = 'You’re in'; setTimeout(() => { s.textContent = 'Join' }, 1800) }
 
 function draw() {
   const focused = kal.contains(document.activeElement) ? document.activeElement : null, wasDay = focused?.dataset.day, label = focused?.getAttribute('aria-label')
@@ -221,26 +220,88 @@ function float(yes) { root.classList.toggle('float', yes); root.classList.toggle
 function pin(yes) {
   view.pinned = yes
   $('pinme').textContent = yes ? 'Unpin it' : 'Pin it to this page'; $('pinme').setAttribute('aria-pressed', yes)
-  if (yes) open()
-  float(yes); if (yes) did('pin')
+  if (!yes) return unpin()
+  const hanging = root.classList.contains('float') || (!view.closed && slotSeen())
+  open(); float(true); did('pin'); tack(hanging)
 }
 function open() { view.closed = false; root.classList.remove('shut'); $('icon').setAttribute('aria-expanded', 'true') }
-function close() { view.pinned = false; $('pinme').textContent = 'Pin it to this page'; $('pinme').setAttribute('aria-pressed', 'false'); root.classList.add('shut'); view.closed = true; $('icon').setAttribute('aria-expanded', 'false'); float(false) }
+function close() { clearTimeout(later); view.pinned = false; $('tack').hidden = $('says').hidden = true; $('pinme').textContent = 'Pin it to this page'; $('pinme').setAttribute('aria-pressed', 'false'); root.classList.add('shut'); view.closed = true; $('icon').setAttribute('aria-expanded', 'false'); float(false) }
 $('icon').onclick = () => {
   const showing = !view.closed && (root.classList.contains('float') || slotSeen())
   if (showing) return close()
   open(); float(!slotSeen())
 }
 $('pinme').onclick = () => pin(!view.pinned)
-$('joinme').onclick = () => joined($('joinme'))
+$('joinme').onclick = call
 // A click somewhere else puts it away, unless it's pinned.
 document.addEventListener('pointerdown', e => { if (root.classList.contains('float') && !view.pinned && !e.target.closest('#drop, #icon')) float(false) })
 addEventListener('scroll', () => {
   if (!root.classList.contains('float')) return
   const near = slotSeen()
   if (near && !view.pinned) return float(false)
-  if (root.classList.contains('far') === near) root.classList.toggle('far', !near)
+  if (root.classList.contains('far') === near) { root.classList.toggle('far', !near); if (narrow.matches) draw(); place() }
 }, { passive: true })
+
+// The pin lands hard, and Kalends has something to say about it.
+const still = matchMedia('(prefers-reduced-motion: reduce)')
+const play = (e, frames, options) => still.matches ? null : e.animate(frames, options)
+let pinnedAt = 0, scrolled = false, later
+function place() {
+  if (!view.pinned) return
+  // Measured from the bar, not from where the calendar is while it drops.
+  const r = kal.getBoundingClientRect(), bar = 40, phone = narrow.matches, x = phone ? r.right - 30 : r.left + 12, y = phone ? bar + r.height - 12 : bar + 74, says = $('says')
+  $('tack').style.cssText = `left:${x - 28}px;top:${y - 74}px`
+  const beside = !phone && x > 340, list = kal.querySelector('.side').getBoundingClientRect().height
+  says.dataset.from = phone ? 'right' : beside ? 'side' : 'left'
+  says.style.cssText = beside ? `right:${root.clientWidth - x + 62}px;top:${bar + 16}px` : phone ? `right:20px;top:${bar + r.height + 16}px` : `left:${r.left + 8}px;top:${bar + (kal.classList.contains('compact') ? r.height : list) + 16}px`
+}
+function say(text) { const s = $('says'); s.hidden = false; s.textContent = text; place(); play(s, [{ transform: 'scale(.7)', opacity: 0 }, { transform: 'scale(1.06)', opacity: 1 }, { transform: 'none' }], { duration: 260, easing: 'ease-out' }) }
+function tack(hanging) {
+  clearTimeout(later); pinnedAt = scrollY; scrolled = false
+  $('tack').hidden = false; place()
+  if (!hanging) play(kal, [{ transform: 'translateY(-110%)' }, { transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2,.9,.3,1)' })
+  const wait = hanging ? 0 : 300
+  play($('tack'), [{ transform: 'translateY(-260px) scale(2.2) rotate(20deg)', opacity: 0 }, { opacity: 1, offset: .4 }, { transform: 'rotate(-20deg)' }], { duration: 260, delay: wait, easing: 'ease-in', fill: 'backwards' })
+  play(kal, [0, 9, -7, 5, -3, 0].map((d, i) => ({ transform: `translate(${i % 2 ? -d / 3 : d / 3}px, ${d}px)` })), { duration: 360, delay: wait + 250 })
+  $('says').hidden = true
+  later = setTimeout(() => say('Pinned. Now try to scroll away from me.'), still.matches ? 0 : wait + 420)
+}
+function unpin() {
+  clearTimeout(later); $('says').hidden = true
+  const t = $('tack'), gone = () => { if (!view.pinned) t.hidden = true }, back = () => { if (!view.pinned) float(false) }
+  const fly = play(t, [{ transform: 'rotate(-20deg)' }, { transform: 'translate(-50px, -190px) rotate(-200deg)', opacity: 0 }], { duration: 380, easing: 'ease-out' })
+  const rise = root.classList.contains('far') && play(kal, [{ transform: 'none' }, { transform: 'translateY(-110%)' }], { duration: 320, delay: 160, easing: 'ease-in' })
+  if (fly) fly.onfinish = gone; else gone()
+  if (rise) rise.onfinish = back; else back()
+}
+$('tack').onclick = () => pin(false)
+addEventListener('scroll', () => {
+  if (!view.pinned || scrolled || Math.abs(scrollY - pinnedAt) < 220) return
+  scrolled = true; clearTimeout(later); say('Told you. Clingy.')
+  later = setTimeout(() => { say('Need space? Click the pin.'); later = setTimeout(() => { $('says').hidden = true }, 9000) }, 2600)
+}, { passive: true })
+addEventListener('resize', place)
+
+// MARK: The call
+
+const chat = [['luca', 'What’s that in your menu bar?'], ['you', 'Kalends.'], ['luca', 'It’s so pretty.'], ['you', 'I know.'], ['luca', 'Is this why you called?'], ['you', 'Yes.']]
+let talking
+function hush() { clearTimeout(talking); for (const who of ['you', 'luca']) $(who).classList.remove('talks') }
+function talk(i) {
+  hush()
+  if (i === chat.length) return
+  const [who, words] = chat[i], bubble = $(who).querySelector('.say')
+  bubble.textContent = words; $(who).classList.add('talks'); $('heard').textContent = `${who === 'you' ? 'You' : 'Luca'}: ${words}`
+  play(bubble, [{ transform: 'scale(.6)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 180, easing: 'ease-out' })
+  talking = setTimeout(talk, 1100 + words.length * 45, i + 1)
+}
+function call() {
+  for (const b of $('call').querySelectorAll('.say')) b.textContent = ''
+  $('call').showModal(); hush(); talking = setTimeout(talk, 700, 0)
+}
+$('call').addEventListener('close', hush)
+$('call').addEventListener('click', e => { if (e.target === $('call')) $('call').close() })
+
 // On a phone, the month is as wide as the screen.
 const fit = () => root.style.setProperty('--fit', ((Math.min(innerWidth, root.clientWidth) - 40) / 438).toFixed(4))
 fit(); addEventListener('resize', fit)
@@ -250,7 +311,7 @@ narrow.addEventListener('change', draw)
 
 const steps = [
   ['day', 'Go on, click a day'], ['plus', 'Smooth. Now press + and make a plan'],
-  ['add', 'Type “Dinner Friday 8pm” and press return'], ['theme', 'It’s a date. Try on another color'],
+  ['add', 'Type “Dinner Friday 8pm” and press return'], ['theme', 'Done. Now pick another color'],
   ['pin', 'Stunning. Press the pin, then scroll'],
 ]
 const done = new Set()
@@ -282,7 +343,7 @@ $('themes').append(...names.map(name => {
 }))
 $('dark').onclick = () => { view.dark = !view.dark; dress(); did('theme') }
 
-const icons = { classic: 'Wall calendar', modern: 'Weekday and number', classicMono: 'Wall calendar, monochrome', modernMono: 'Weekday and number, monochrome' }
+const icons = { modern: 'Weekday and number', classic: 'The classic, a homage to Calendars', modernMono: 'Weekday and number, monochrome', classicMono: 'The classic, monochrome' }
 function icon(style) {
   const d = parts(today).d, w = utc(today, { weekday: 'short' }), id = 'm' + Math.random().toString(36).slice(2), font = 'font-family="-apple-system,system-ui,sans-serif" text-anchor="middle"'
   const face = (a, b) => `<text x="9.5" y="7.800" font-size="6.600" font-weight="600" fill="${a}" ${font}>${w}</text><text x="9.5" y="16.400" font-size="10.400" font-weight="500" fill="${b}" ${font}>${d}</text>`
@@ -295,8 +356,25 @@ function icon(style) {
 }
 function wear() {
   $('icon').innerHTML = icon(view.icon)
-  $('icons').replaceChildren(...Object.entries(icons).map(([style, label]) => { const b = el('button', { type: 'button', innerHTML: icon(style), ariaLabel: label, title: label, ariaPressed: String(style === view.icon) }); b.onclick = () => { view.icon = style; wear(); $('icons').children[Object.keys(icons).indexOf(style)].focus() }; return b }))
+  const mono = view.icon.endsWith('Mono')
+  $('bigicon').innerHTML = icon(mono ? 'modernMono' : 'modern')
+  $('bigday').textContent = utc(today, { weekday: 'short' }); $('bigmonth').textContent = utc(today, { month: 'short' }); $('bigdate').textContent = parts(today).d
+  $('icons').replaceChildren(...Object.entries(icons).map(([style, label]) => {
+    const b = el('button', { type: 'button', innerHTML: icon(style), ariaLabel: label, title: label, ariaPressed: String(style === view.icon) })
+    b.onclick = () => { view.icon = style; wear(); $('icons').querySelector('[aria-pressed="true"]').focus() }
+    return el('div', {}, b, style === 'classic' ? el('small', {}, label) : null)
+  }))
 }
+
+// The icon arrives, says what the clock says, and the clock lets go of it.
+let acts = []
+function show() {
+  acts.forEach(clearTimeout)
+  $('stage').dataset.step = 0
+  acts = [900, 1900, 3300].map((t, i) => setTimeout(() => { $('stage').dataset.step = i + 1 }, t))
+}
+new IntersectionObserver((seen, watch) => { if (seen.some(s => s.isIntersecting)) { watch.disconnect(); show() } }, { threshold: .7 }).observe($('stage'))
+$('replay').onclick = show
 
 // MARK: Typing, big
 
@@ -315,7 +393,7 @@ $('tries').onclick = e => { if (e.target.tagName === 'BUTTON') { $('line').value
 
 if (change) {
   const nice = utc(change.n, { month: 'long', day: 'numeric' })
-  $('shift').textContent = `The clocks change and ${change.city.name} moves on you. Kalends knows before you do.`
+  $('shift').textContent = `The gap with ${change.city.name} changes on ${nice}. Kalends already knows.`
   $('jump').textContent = `Show me ${nice}`
   $('jump').onclick = () => { const back = view.selected === change.n; choose(back ? today : change.n); $('jump').textContent = back ? `Show me ${nice}` : 'Back to today' }
 } else $('shift').parentElement.remove()
@@ -327,7 +405,7 @@ $('copy').onclick = async () => {
 function tick() {
   const now = Date.now(), t = wall(now, home).day
   if (t !== today) { if (view.selected === today) view.selected = view.anchor = t; today = t; wear() }
-  $('clock').textContent = new Intl.DateTimeFormat('en-US', { timeZone: home, weekday: 'short', month: 'short', day: 'numeric' }).format(now).replace(',', '') + '  ' + clock(now)
+  $('clock').textContent = $('bigtime').textContent = clock(now)
   // While someone types, only the clocks change, so their cursor stays where it is.
   if (kal.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') { kal.querySelector('.clocks').replaceWith(clocks()); bigClocks() } else draw()
 }
