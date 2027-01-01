@@ -2,7 +2,7 @@
 
 Your menu bar has a date.
 
-Kalends is a menu bar calendar for Apple silicon Macs, macOS 14 or later. It brings back the look of Calendars, the Intel app by Qbix that stops opening in macOS 28. Kalends is a new app with its own code and artwork, and isn't connected to Qbix.
+Kalends is a menu bar calendar for Apple silicon Macs, macOS 14 or later. It's a homage to Calendars by Qbix, which never made the move to Apple silicon and stops opening in macOS 28. The code and artwork are new.
 
 - **Four icons:** a red-topped wall calendar, or the weekday over the number like Calendar in the Dock, each in color or monochrome.
 - **The month, or two weeks:** with week numbers and a dot for each calendar that has something on.
