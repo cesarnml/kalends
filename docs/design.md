@@ -8,8 +8,11 @@ Qbix's Calendars had the best design of the small menu bar calendars, but it is 
 ## Decided
 - Red is the default theme and comes first. Six more follow it: Midnight, Forest, Ocean, Grape, Graphite and Paper. A theme covers every month: no themes per month, photo backgrounds or opacity.
 - World clocks show live times and the gap from here. No slider for trying other hours.
-- Events come from Apple Calendar only. No accounts of our own.
+- Events come from Apple Calendar only. No accounts of our own, and nothing is changed there except by adding an event.
 - Three ways to get it from one codebase: a notarized download with Sparkle, Homebrew, and the App Store (built without Sparkle).
+- Adding an event is one typed line, not a form: Apple Calendar already has the form. A city right after the time means that city's time.
+- A pin keeps the calendar open, and events with a video call get a Join button. No tasks and no other views.
+- Changing how the calendar looks in Settings shows the calendar, and it stays up until Settings closes.
 - The name is Kalends, for the first day of the Roman month and the root of "calendar". The domain is getkalends.app, to be bought at 1.0.
 
 ## Left to the builder

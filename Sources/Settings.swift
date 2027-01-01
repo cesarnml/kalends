@@ -15,8 +15,7 @@ struct SettingsView: View {
             Section("Menu Bar") {
                 LabeledContent("Icon") {
                     HStack(spacing: 8) {
-                        icon(.classic, "Classic")
-                        icon(.modern, "Weekday and number")
+                        ForEach(IconStyle.allCases, id: \.self, content: icon)
                     }
                 }
                 LabeledContent("Shortcut to open Kalends") { ShortcutRecorder(preferences: preferences, hotKey: hotKey) }
@@ -101,13 +100,13 @@ struct SettingsView: View {
         }
     }
 
-    private func icon(_ style: IconStyle, _ name: String) -> some View {
+    private func icon(_ style: IconStyle) -> some View {
         Button { preferences.icon = style } label: {
             Image(nsImage: MenuIcon.image(style, Date(), model.calendar)).padding(7)
                 .background(RoundedRectangle(cornerRadius: 7).fill(Color.primary.opacity(0.08)))
                 .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(Color.accentColor, lineWidth: preferences.icon == style ? 2 : 0))
         }
-        .buttonStyle(.plain).help(name).accessibilityLabel(name).accessibilityAddTraits(preferences.icon == style ? .isSelected : [])
+        .buttonStyle(.plain).help(style.title).accessibilityLabel(style.title).accessibilityAddTraits(preferences.icon == style ? .isSelected : [])
     }
 
     private func row(_ symbol: String, _ name: String, off: Bool, _ action: @escaping () -> Void) -> some View {

@@ -27,7 +27,7 @@ final class DropPanel: NSPanel {
 
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private let preferences: Preferences
-    private let model: CalendarModel
+    let model: CalendarModel
     private let weather: WeatherModel
     private lazy var hotKey = HotKey { [weak self] in self?.toggle() }
     private var item: NSStatusItem!
@@ -37,6 +37,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var clicks: Any?
     private var lastClick: NSPoint?
     private var settings: NSWindow?
+    /// Settings is open, so the calendar stays up to show what changes.
+    private var previewing = false
     private var watching: Set<AnyCancellable> = []
 
     init(_ preferences: Preferences = Preferences(), _ source: EventSource = AppleCalendar(), _ weather: WeatherModel = WeatherModel()) {
@@ -56,6 +58,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         model.answered = { [weak self] in self?.panel?.makeKey() }
         preferences.$icon.removeDuplicates().receive(on: DispatchQueue.main).sink { [weak self] _ in self?.drawIcon() }.store(in: &watching)
         preferences.$shortcut.removeDuplicates().receive(on: DispatchQueue.main).sink { [weak self] in self?.hotKey.set($0) }.store(in: &watching)
+        // Anything that changes what the calendar looks like shows the calendar.
+        let looks: [AnyPublisher<Void, Never>] = [
+            preferences.$theme.dropFirst().map { _ in }.eraseToAnyPublisher(), preferences.$paper.dropFirst().map { _ in }.eraseToAnyPublisher(),
+            preferences.$firstWeekday.dropFirst().map { _ in }.eraseToAnyPublisher(), preferences.$cities.dropFirst().map { _ in }.eraseToAnyPublisher(),
+            preferences.$showsWeather.dropFirst().map { _ in }.eraseToAnyPublisher(), preferences.$unit.dropFirst().map { _ in }.eraseToAnyPublisher(),
+            preferences.$hiddenCalendars.dropFirst().map { _ in }.eraseToAnyPublisher(),
+        ]
+        Publishers.MergeMany(looks).receive(on: DispatchQueue.main).sink { [weak self] in self?.preview() }.store(in: &watching)
+        model.$pinned.dropFirst().receive(on: DispatchQueue.main).sink { [weak self] in self?.panel?.level = $0 ? .floating : .popUpMenu }.store(in: &watching)
         let center = NotificationCenter.default, workspace = NSWorkspace.shared.notificationCenter
         for name in [Notification.Name.NSCalendarDayChanged, .NSSystemTimeZoneDidChange, .NSSystemClockDidChange, NSLocale.currentLocaleDidChangeNotification] {
             center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in self?.dateChanged() }
@@ -106,7 +117,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         panel == nil ? open() : close()
     }
 
-    private func open() {
+    private func preview() {
+        guard let settings, settings.isVisible else { return }
+        previewing = true
+        if panel == nil { open(takingKeyboard: false) } else if preferences.showsWeather { weather.refresh(preferences.cities) }
+        uncover(settings)
+    }
+
+    /// Moves Settings out from under the calendar.
+    private func uncover(_ settings: NSWindow) {
+        guard let panel, settings.frame.intersects(panel.frame) else { return }
+        let area = screen.visibleFrame, gap: CGFloat = 16
+        var origin = settings.frame.origin
+        if panel.frame.minX - gap - settings.frame.width >= area.minX { origin.x = panel.frame.minX - gap - settings.frame.width }
+        else if panel.frame.maxX + gap + settings.frame.width <= area.maxX { origin.x = panel.frame.maxX + gap }
+        else { origin.y = max(area.minY, panel.frame.minY - gap - settings.frame.height) }
+        settings.setFrameOrigin(origin)
+    }
+
+    private func open(takingKeyboard: Bool = true) {
         guard panel == nil else { return }
         let panel = DropPanel()
         self.panel = panel
@@ -118,7 +147,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         if preferences.showsWeather { weather.refresh(preferences.cities) }
         let actions = Actions(settings: { [weak self] in self?.showSettings() },
                               show: { [weak self] in self?.showInCalendar($0) },
-                              allowCalendars: { [weak self] in self?.close(); Links.calendarPrivacy() },
+                              allowCalendars: { [weak self] in self?.stepAside(); Links.calendarPrivacy() },
+                              join: { [weak self] in self?.stepAside(); NSWorkspace.shared.open($0) },
                               resized: { [weak self] in self?.place($0) })
         let host = NSHostingView(rootView: RootView(model: model, weather: weather, preferences: preferences, panelOnRight: panelOnRight, actions: actions))
         host.sizingOptions = []
@@ -127,16 +157,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         panel.key = { [weak self] in self?.key($0) ?? false }
         host.layoutSubtreeIfNeeded()
         place(host.fittingSize)
-        panel.makeKeyAndOrderFront(nil)
+        if takingKeyboard { panel.makeKeyAndOrderFront(nil) } else { panel.orderFrontRegardless() }
         clicks = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
-            guard let self, !model.asking else { return }
-            close()
+            guard let self, !model.asking, !previewing else { return }
+            stepAside()
         }
         DispatchQueue.main.async { [weak self] in if self?.panel != nil { self?.item.button?.highlight(true) } }
     }
 
+    /// Closes unless the calendar is pinned.
+    private func stepAside() { if !model.pinned { close() } }
+
     private func close() {
         guard let panel else { return }
+        previewing = false
         self.panel = nil
         closedAt = Date()
         if let clicks { NSEvent.removeMonitor(clicks) }
@@ -151,7 +185,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     func windowDidResignKey(_ notification: Notification) {
         // macOS's question about calendar access takes the keyboard. The calendar waits behind it.
-        if notification.object as? NSWindow === panel, !model.asking { close() }
+        if notification.object as? NSWindow === panel, !model.asking, !previewing { stepAside() }
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        guard notification.object as? NSWindow === settings, previewing else { return }
+        previewing = false
+        stepAside()
     }
 
     /// The icon's place, once macOS has told it. Since macOS 27 that can be never: the icon reports an empty frame in the corner.
@@ -192,13 +232,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     private func showInCalendar(_ day: Date) {
         let calendar = model.calendar
-        close()
+        stepAside()
         DispatchQueue.main.async { CalendarApp.show(day, calendar) }
     }
 
     /// The original's shortcuts.
     private func key(_ event: NSEvent) -> Bool {
         let command = event.modifierFlags.contains(.command)
+        if model.adding, panel?.firstResponder is NSText {
+            // The keys belong to the text being typed.
+            guard Int(event.keyCode) == kVK_Escape, (panel?.firstResponder as? NSTextView)?.hasMarkedText() != true else { return false }
+            model.stopAdding()
+            return true
+        }
         guard event.modifierFlags.isDisjoint(with: [.control, .option, .shift]) else { return false }
         switch Int(event.keyCode) {
         case kVK_LeftArrow: command ? model.move(months: -1) : model.move(days: -1)
@@ -212,6 +258,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             switch (command, event.charactersIgnoringModifiers ?? "") {
             case (true, "1"): preferences.compact = false
             case (true, "2"): preferences.compact = true
+            case (true, "n"): model.startAdding()
             case (true, ","): showSettings()
             case (true, "q"): NSApp.terminate(nil)
             case (false, let text): guard let number = Int(text), (1...9).contains(number) else { return false }; model.soloCalendar(number - 1)
@@ -224,11 +271,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     // MARK: Settings
 
     @objc private func showSettings() {
-        close()
+        stepAside()
         if settings == nil {
             let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 460, height: 640), styleMask: [.titled, .closable, .miniaturizable], backing: .buffered, defer: false)
             window.title = "Kalends Settings"
             window.isReleasedWhenClosed = false
+            window.delegate = self
             window.contentView = NSHostingView(rootView: SettingsView(model: model, preferences: preferences, hotKey: hotKey))
             window.setContentSize(NSSize(width: 460, height: min(640, screen.visibleFrame.height - 60)))
             window.center()

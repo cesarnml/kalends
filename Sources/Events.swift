@@ -1,4 +1,4 @@
-// Events come from Apple Calendar, so every account set up there shows up here. Kalends only reads them.
+// Events come from Apple Calendar, so every account set up there shows up here. The only thing Kalends writes is a new event.
 import AppKit
 import EventKit
 
@@ -9,6 +9,8 @@ struct EventItem: Identifiable, Equatable {
     var start: Date
     var end: Date
     var allDay: Bool
+    /// The link to its video call.
+    var call: URL?
 }
 
 struct CalendarInfo: Identifiable, Equatable {
@@ -16,6 +18,8 @@ struct CalendarInfo: Identifiable, Equatable {
     var title: String
     var account: String
     var color: NSColor
+    /// False for holidays and other calendars that can't be added to.
+    var writable = true
 }
 
 protocol EventSource: AnyObject {
@@ -25,12 +29,15 @@ protocol EventSource: AnyObject {
     func calendars() -> [CalendarInfo]
     /// Calls back on the main thread.
     func events(from: Date, to: Date, in calendars: Set<String>, _ done: @escaping ([EventItem]) -> Void)
+    /// Where Apple Calendar puts new events.
+    var usualCalendar: String? { get }
+    func add(_ draft: Draft, to calendar: String) throws
 }
 
 enum EventAccess { case unasked, allowed, denied }
 
 final class AppleCalendar: EventSource {
-    private let store = EKEventStore()
+    fileprivate let store = EKEventStore()
     private let queue = DispatchQueue(label: "events", qos: .userInitiated)
     private var hadAccess = false
     var changed: (() -> Void)?
@@ -56,7 +63,7 @@ final class AppleCalendar: EventSource {
         // A store made before the user allowed access can stay empty until it's reset.
         if !hadAccess { hadAccess = true; store.reset() }
         return store.calendars(for: .event)
-            .map { CalendarInfo(id: $0.calendarIdentifier, title: $0.title, account: $0.source?.title ?? "", color: $0.color) }
+            .map { CalendarInfo(id: $0.calendarIdentifier, title: $0.title, account: $0.source?.title ?? "", color: $0.color, writable: $0.allowsContentModifications) }
             .sorted { ($0.account, $0.title) < ($1.account, $1.title) }
     }
 
@@ -68,10 +75,25 @@ final class AppleCalendar: EventSource {
             let items = found.filter { $0.status != .canceled }.map {
                 // A repeating event has one identifier for all its dates.
                 EventItem(id: "\($0.eventIdentifier ?? "")|\($0.startDate.timeIntervalSince1970)", title: $0.title ?? "", color: $0.calendar.color,
-                          start: $0.startDate, end: $0.endDate, allDay: $0.isAllDay)
+                          start: $0.startDate, end: $0.endDate, allDay: $0.isAllDay,
+                          call: VideoCall.link(in: [$0.url?.absoluteString, $0.location, $0.hasNotes ? $0.notes : nil]))
             }.sorted { ($0.allDay ? 0 : 1, $0.start, $0.title) < ($1.allDay ? 0 : 1, $1.start, $1.title) }
             DispatchQueue.main.async { done(items) }
         }
+    }
+}
+
+extension AppleCalendar {
+    var usualCalendar: String? { access == .allowed ? store.defaultCalendarForNewEvents?.calendarIdentifier : nil }
+
+    func add(_ draft: Draft, to calendar: String) throws {
+        let event = EKEvent(eventStore: store)
+        event.title = draft.title
+        event.startDate = draft.start
+        event.endDate = draft.end
+        event.isAllDay = draft.allDay
+        event.calendar = store.calendar(withIdentifier: calendar)
+        try store.save(event, span: .thisEvent, commit: true)
     }
 }
 

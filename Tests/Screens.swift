@@ -7,8 +7,14 @@ final class FakeCalendar: EventSource {
     var items: [EventItem] = []
     var asked: [Set<String>] = []
     func ask(_ done: @escaping () -> Void) { access = .allowed; done() }
+    var added: [(Draft, String)] = [], fails = false
+    var usualCalendar: String? { "b" }
+    func add(_ draft: Draft, to calendar: String) throws {
+        if fails { throw CocoaError(.fileWriteNoPermission) }
+        added.append((draft, calendar))
+    }
     func calendars() -> [CalendarInfo] {
-        [CalendarInfo(id: "a", title: "Holidays", account: "Subscribed", color: .systemPurple), CalendarInfo(id: "b", title: "Work", account: "Google", color: .systemGreen)]
+        [CalendarInfo(id: "a", title: "Holidays", account: "Subscribed", color: .systemPurple, writable: false), CalendarInfo(id: "b", title: "Work", account: "Google", color: .systemGreen)]
     }
     func events(from: Date, to: Date, in calendars: Set<String>, _ done: @escaping ([EventItem]) -> Void) { asked.append(calendars); done(items) }
 }
@@ -75,6 +81,18 @@ func screenChecks() {
     expect(source.asked.count, count, "nothing is fetched while closed")
     clock = now; m.open()
 
+    m.choose(date(2027, 1, 20)); m.startAdding(); m.typed = "Dentist 2pm"; m.close(); m.open()
+    expect(m.draft?.start, date(2027, 1, 20, 14), "a half-typed event keeps its day"); m.stopAdding(); m.close(); m.open()
+    expect(day(m.selected), "2027-1-1", "without one, it opens on today")
+    m.startAdding(); m.typed = "Call Apr 2 3pm Munich"; m.close(); m.open()
+    expect(m.adding && m.typed == "Call Apr 2 3pm Munich", true, "closing keeps what was typed")
+    expect(m.target?.id, "b", "not into a calendar that can't be changed")
+    source.fails = true; m.add(); expect(m.problem != nil && m.adding, true, "a failure is shown and keeps the text"); source.fails = false
+    m.add(); expect(source.added.map { "\($0.0.title) \($0.1)" }, ["Call b"], "added once"); expect(day(m.selected), "2027-4-2", "and its day is shown")
+    expect(m.adding, false, "then the line goes away"); m.add(); expect(source.added.count, 1, "nothing typed adds nothing")
+    m.startAdding(); m.close(); expect(m.adding, false, "an empty line doesn't come back")
+    m.open(); m.pinned = true; m.close(); expect(m.pinned, false, "closing unpins"); m.open()
+
     p.shortcut = nil; p.cities = [munich]; p.icon = .modern; p.scale = 1.5
     let again = Preferences(store)
     expect(again.shortcut, nil, "a cleared shortcut stays cleared"); expect(again.cities, [munich], "cities are kept")
@@ -115,6 +133,9 @@ func screenChecks() {
     weather.refresh(p.cities)
     func root() -> RootView { RootView(model: m, weather: weather, preferences: p, fixedNow: now) }
     shoot("full", root())
+    m.startAdding(); m.typed = "Call with Luca Tue 3pm Munich"; m.pinned = true; shoot("adding", root())
+    p.theme = .paper; shoot("adding-paper", root()); p.theme = .red; m.stopAdding(); m.startAdding(); shoot("adding-empty", root()); m.stopAdding(); m.pinned = false
+    source.items[2].call = URL(string: "https://meet.google.com/abc-defg-hij"); m.reload()
     m.choose(date(2027, 1, 18)); shoot("busy-day", root())
     m.choose(date(2027, 4, 2)); shoot("april", root())
     m.choose(m.today); p.paper = .dark; shoot("dark", root()); p.paper = .white
@@ -143,7 +164,7 @@ func screenChecks() {
                 ForEach([date(2027, 1, 1), date(2027, 1, 28)], id: \.self) { d in
                     ForEach(IconStyle.allCases, id: \.self) { Image(nsImage: MenuIcon.image($0, d, c)) }
                 }
-            }.padding(8).background(Color(white: shade))
+            }.padding(8).background(Color(white: shade)).environment(\.colorScheme, shade < 0.5 ? .dark : .light)
         }
-    }.scaleEffect(4).frame(width: 560, height: 300))
+    }.scaleEffect(4).frame(width: 1060, height: 300))
 }

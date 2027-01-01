@@ -5,6 +5,7 @@ struct Actions {
     var settings: () -> Void = {}
     var show: (Date) -> Void = { _ in }
     var allowCalendars: () -> Void = {}
+    var join: (URL) -> Void = { _ in }
     var resized: (CGSize) -> Void = { _ in }
 }
 
@@ -240,6 +241,79 @@ struct ResizeCorner: View {
     }
 }
 
+// MARK: - Adding an event
+
+struct AddRow: View {
+    @ObservedObject var model: CalendarModel
+    @ObservedObject var preferences: Preferences
+    let theme: Theme, s: CGFloat
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        let draft = model.draft
+        VStack(alignment: .leading, spacing: 5 * s) {
+            TextField("", text: $model.typed, prompt: Text("Call with Luca Tue 3pm Munich").foregroundColor(theme.panelFaint.opacity(0.7)))
+                .textFieldStyle(.plain).font(.custom("Trebuchet MS", size: 13 * s)).foregroundStyle(theme.panelText)
+                .padding(.horizontal, 6 * s).padding(.vertical, 4 * s)
+                .background(RoundedRectangle(cornerRadius: 5 * s).fill(theme.panelTop))
+                .overlay(RoundedRectangle(cornerRadius: 5 * s).strokeBorder(theme.panelLine, lineWidth: 1))
+                .focused($focused).onSubmit(model.add).accessibilityLabel("New event")
+            if let problem = model.problem {
+                Text(problem).font(.custom("Trebuchet MS", size: 11 * s)).foregroundStyle(theme.panelIsDark ? Color(hex: 0xFF8A7A) : Color(hex: 0xB3261E)).fixedSize(horizontal: false, vertical: true)
+            }
+            if let draft {
+                VStack(alignment: .leading, spacing: 1 * s) {
+                    Text(draft.title).font(.custom("Trebuchet MS", size: 12 * s)).foregroundStyle(theme.panelText).lineLimit(1)
+                    Text(Self.when(draft, model.calendar)).font(.custom("Trebuchet MS", size: 11 * s)).foregroundStyle(theme.panelFaint)
+                    if let there = Self.there(draft) { Text(there).font(.custom("Trebuchet MS", size: 11 * s)).foregroundStyle(theme.panelFaint) }
+                }
+                HStack(spacing: 6 * s) {
+                    if let target = model.target {
+                        Menu {
+                            ForEach(model.writable) { calendar in Button("\(calendar.title) (\(calendar.account))") { preferences.addsTo = calendar.id } }
+                        } label: {
+                            HStack(spacing: 4 * s) {
+                                Circle().fill(Color(nsColor: target.color)).frame(width: 8 * s, height: 8 * s)
+                                Text(target.title).lineLimit(1)
+                                Image(systemName: "chevron.up.chevron.down").font(.system(size: 7 * s))
+                            }
+                            .font(.custom("Trebuchet MS", size: 11.5 * s)).foregroundStyle(theme.panelText).contentShape(Rectangle())
+                        }
+                        .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize().help("The calendar it goes in")
+                        Spacer(minLength: 4)
+                        Button(action: model.add) {
+                            Text("Add Event").font(.custom("Trebuchet MS", size: 11.5 * s)).foregroundStyle(theme.headerText)
+                                .padding(.horizontal, 9 * s).padding(.vertical, 3 * s)
+                                .background(RoundedRectangle(cornerRadius: 5 * s).fill(LinearGradient(colors: theme.header, startPoint: .top, endPoint: .bottom)))
+                                .overlay(RoundedRectangle(cornerRadius: 5 * s).strokeBorder(theme.headerText.opacity(0.25), lineWidth: 0.5))
+                        }
+                        .buttonStyle(.plain)
+                    } else {
+                        Text("None of your calendars can be added to.").font(.custom("Trebuchet MS", size: 11 * s)).foregroundStyle(theme.panelFaint)
+                    }
+                }
+            }
+        }
+        .padding(8 * s)
+        .onAppear { DispatchQueue.main.async { focused = true } }
+    }
+
+    static func when(_ draft: Draft, _ calendar: Calendar) -> String {
+        let style = Date.FormatStyle(locale: .autoupdatingCurrent, calendar: calendar, timeZone: calendar.timeZone)
+        let day = draft.start.formatted(style.weekday(.abbreviated).month(.abbreviated).day().year())
+        if draft.allDay { return "\(day), all day" }
+        return "\(day), \(draft.start.formatted(style.hour().minute())) to \(draft.end.formatted(style.hour().minute()))"
+    }
+
+    /// "3:00 PM Tue in Munich", to check it against what was typed.
+    static func there(_ draft: Draft) -> String? {
+        draft.city.map { city in
+            let style = Date.FormatStyle(locale: .autoupdatingCurrent, calendar: Grid.calendar(timeZone: city.timeZone), timeZone: city.timeZone)
+            return "\(draft.start.formatted(style.hour().minute())) \(draft.start.formatted(style.weekday(.abbreviated))) in \(city.name)"
+        }
+    }
+}
+
 // MARK: - Side panel
 
 struct SidePanel: View {
@@ -256,13 +330,15 @@ struct SidePanel: View {
             HStack {
                 Text(heading).font(.custom("Trebuchet MS", size: 12 * s)).foregroundStyle(theme.panelFaint).lineLimit(1)
                 Spacer()
-                Button { actions.show(model.selected) } label: {
-                    Image(systemName: "calendar").font(.system(size: 12 * s)).foregroundStyle(theme.panelFaint).contentShape(Rectangle())
+                if model.access == .allowed {
+                    button("plus", model.adding ? "Cancel" : "Add an event (⌘N)", on: model.adding) { model.adding ? model.stopAdding() : model.startAdding() }
                 }
-                .buttonStyle(.plain).help("Show this day in Calendar").accessibilityLabel("Show this day in Calendar")
+                button(model.pinned ? "pin.fill" : "pin", model.pinned ? "Unpin" : "Keep Kalends open", on: model.pinned) { model.pinned.toggle() }
+                button("calendar", "Show this day in Calendar", on: false) { actions.show(model.selected) }
             }
             .padding(.horizontal, 9 * s).frame(height: 26 * s).background(theme.panelTop)
             line
+            if model.adding, model.access == .allowed { AddRow(model: model, preferences: preferences, theme: theme, s: s); line }
             if model.access == .denied { denied; if !preferences.cities.isEmpty { line } }
             else if !events.isEmpty {
                 // Scrolls only when the day is too full to fit.
@@ -278,6 +354,16 @@ struct SidePanel: View {
         .fixedSize(horizontal: false, vertical: true)
         .background(theme.panel)
         .overlay(Rectangle().strokeBorder(theme.panelLine, lineWidth: 1).allowsHitTesting(false))
+        // For what macOS draws itself, such as selected text.
+        .environment(\.colorScheme, theme.panelIsDark ? .dark : .light)
+    }
+
+    private func button(_ symbol: String, _ name: String, on: Bool, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol).font(.system(size: 12 * s)).foregroundStyle(on ? theme.panelText : theme.panelFaint)
+                .frame(width: 19 * s, height: 22 * s).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).help(name).accessibilityLabel(name)
     }
 
     private var line: some View { Rectangle().fill(theme.panelLine).frame(height: 1) }
@@ -297,6 +383,13 @@ struct SidePanel: View {
                         .background(RoundedRectangle(cornerRadius: 4.5 * s).fill(Color(nsColor: event.color)))
                     Text(event.title.isEmpty ? "No title" : event.title).font(.custom("Trebuchet MS", size: 12.5 * s)).foregroundStyle(theme.panelText).lineLimit(2)
                     Spacer(minLength: 0)
+                    if let call = event.call, event.end > fixedNow ?? Date() {
+                        Button { actions.join(call) } label: {
+                            Label("Join", systemImage: "video.fill").font(.custom("Trebuchet MS", size: 11 * s)).foregroundStyle(.white)
+                                .padding(.horizontal, 6 * s).padding(.vertical, 2 * s).background(Capsule().fill(Color(hex: 0x1F8A3B)))
+                        }
+                        .buttonStyle(.plain).fixedSize().help(call.host ?? "")
+                    }
                 }
                 .padding(.horizontal, 7 * s).padding(.vertical, 4.5 * s)
                 .contentShape(Rectangle())
@@ -335,6 +428,8 @@ struct SidePanel: View {
         TimelineView(.everyMinute) { context in
             let now = fixedNow ?? context.date
             VStack(spacing: 0) { ForEach(preferences.cities) { clock($0, now) } }.padding(.vertical, 4 * s)
+                // Only matters when it's pinned. Nothing is fetched again until it's stale.
+                .onChange(of: context.date) { if preferences.showsWeather { weather.refresh(preferences.cities) } }
         }
         .layoutPriority(1)
     }

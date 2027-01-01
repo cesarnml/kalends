@@ -16,6 +16,12 @@ final class CalendarModel: ObservableObject {
     @Published private(set) var calendars: [CalendarInfo] = []
     /// Shows one calendar on its own (keys 1 to 9) until the key is pressed again or Kalends closes.
     @Published private(set) var solo: String?
+    /// Stays open while other apps are used, until it's closed.
+    @Published var pinned = false
+    @Published private(set) var adding = false
+    /// Kept when the calendar closes, so looking something up elsewhere doesn't lose it.
+    @Published var typed = "" { didSet { problem = nil } }
+    @Published private(set) var problem: String?
     private let clock: () -> Date
     private var request = 0
     private var watching: Set<AnyCancellable> = []
@@ -55,15 +61,46 @@ final class CalendarModel: ObservableObject {
         isOpen = true
         today = calendar.startOfDay(for: clock())
         solo = nil
-        anchor = today  // In compact view, today could still be in last time's second week.
-        choose(today)
+        // A half-typed event keeps the day it was for.
+        let day = adding ? calendar.startOfDay(for: selected) : today
+        anchor = day  // In compact view, today could still be in last time's second week.
+        choose(day)
         if source.access == .unasked, !asking {
             asking = true
             source.ask { [weak self] in self?.asking = false; self?.reload(); self?.answered?() }
         }
     }
 
-    func close() { isOpen = false }
+    func close() {
+        isOpen = false
+        pinned = false
+        if typed.trimmingCharacters(in: .whitespaces).isEmpty { adding = false }
+    }
+
+    // MARK: Adding an event
+
+    var draft: Draft? { QuickAdd.read(typed, chosen: selected, now: clock(), cities: preferences.cities, calendar: calendar) }
+
+    /// The ones that can be added to, without those the user has hidden.
+    var writable: [CalendarInfo] { calendars.filter { $0.writable && !preferences.hiddenCalendars.contains($0.id) } }
+    var target: CalendarInfo? {
+        let choices = writable
+        return choices.first { $0.id == preferences.addsTo } ?? choices.first { $0.id == source.usualCalendar } ?? choices.first
+    }
+
+    func startAdding() { if access == .allowed { adding = true } }
+    func stopAdding() { adding = false; typed = "" }
+
+    func add() {
+        guard let draft, let target else { return }
+        do { try source.add(draft, to: target.id) } catch {
+            problem = "Couldn't add it: \(error.localizedDescription)"
+            return
+        }
+        stopAdding()
+        solo = nil
+        choose(calendar.startOfDay(for: draft.start))
+    }
 
     /// A new day, a new time zone, or the Mac waking up.
     func dateChanged() {

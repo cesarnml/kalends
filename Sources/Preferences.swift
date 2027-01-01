@@ -2,7 +2,12 @@
 import AppKit
 import Carbon
 
-enum IconStyle: String, CaseIterable { case classic, modern }
+enum IconStyle: String, CaseIterable {
+    case classic, modern, classicMono, modernMono
+    var isModern: Bool { self == .modern || self == .modernMono }
+    var isMono: Bool { self == .classicMono || self == .modernMono }
+    var title: String { (isModern ? "Weekday and number" : "Classic") + (isMono ? ", monochrome" : "") }
+}
 enum Paper: String, CaseIterable { case white, dark, system }
 
 struct Shortcut: Codable, Equatable {
@@ -34,6 +39,8 @@ final class Preferences: ObservableObject {
     @Published var theme: ThemeName { didSet { store.set(theme.rawValue, forKey: "theme") } }
     @Published var showsWeather: Bool { didSet { store.set(showsWeather, forKey: "weather") } }
     @Published var unit: TemperatureUnit { didSet { store.set(unit.rawValue, forKey: "unit") } }
+    /// The calendar the last typed event went to.
+    @Published var addsTo: String? { didSet { store.set(addsTo, forKey: "addsTo") } }
     /// 1 is Sunday, as in Calendar. 0 follows macOS.
     @Published var firstWeekday: Int { didSet { store.set(firstWeekday, forKey: "firstWeekday") } }
     @Published var compact: Bool { didSet { store.set(compact, forKey: "compact") } }
@@ -55,6 +62,7 @@ final class Preferences: ObservableObject {
         theme = ThemeName(rawValue: store.string(forKey: "theme") ?? "") ?? .red
         showsWeather = store.object(forKey: "weather") as? Bool ?? true
         unit = TemperatureUnit(rawValue: store.string(forKey: "unit") ?? "") ?? .system
+        addsTo = store.string(forKey: "addsTo")
         firstWeekday = (0...7).contains(store.integer(forKey: "firstWeekday")) ? store.integer(forKey: "firstWeekday") : 0
         compact = store.bool(forKey: "compact")
         let scale = store.double(forKey: "scale")

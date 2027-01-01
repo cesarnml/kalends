@@ -98,6 +98,57 @@ expect(WeatherModel.read(Data("{\"error\":true}".utf8), at: now), nil, "an error
 expect(TemperatureUnit.fahrenheit.text(31.7), "89°", "Fahrenheit"); expect(TemperatureUnit.celsius.text(-0.4), "0°", "no minus zero")
 expect(TemperatureUnit.system.text(-5, locale: us), "23°", "American default"); expect(TemperatureUnit.celsius.text(-5), "−5°", "below zero")
 
+// Typed events. It's Friday, January 1, 9:49 AM in Bangkok.
+func typed(_ text: String, chosen: Date = now, at when: Date = now) -> String {
+    guard let d = QuickAdd.read(text, chosen: chosen, now: when, cities: starters, calendar: cal(2), locale: us) else { return "nothing" }
+    let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.timeZone = bangkok; f.dateFormat = d.allDay ? "yyyy-MM-dd" : "yyyy-MM-dd HH:mm"
+    return "\(d.title) | \(f.string(from: d.start))" + (d.allDay ? "" : " | \(Int(d.end.timeIntervalSince(d.start) / 60))m") + (d.city.map { " | \($0.name)" } ?? "")
+}
+for (text, want) in [
+    ("Call with Luca Tue 3pm Munich", "Call with Luca | 2027-01-05 21:00 | 60m | Munich"),
+    ("Standup Monday 9pm New York time", "Standup | 2027-01-05 09:00 | 60m | New York"),
+    ("Demo 15:00 UTC tomorrow", "Demo | 2027-01-02 22:00 | 60m | UTC"),
+    ("Interview Jan 20 10am PST for 30 min", "Interview | 2027-01-21 01:00 | 30m | PST"),
+    ("Call Apr 2 3pm Munich", "Call | 2027-04-02 20:00 | 60m | Munich"),
+    ("Lunch in London 1pm", "Lunch in London | 2027-01-01 13:00 | 60m"),
+    ("Dentist", "Dentist | 2027-01-01"), ("Mom's birthday May 9", "Mom's birthday | 2027-05-09"),
+    ("Gym at 6", "Gym | 2027-01-01 18:00 | 60m"), ("Gym at 9", "Gym | 2027-01-01 09:00 | 60m"),
+    ("Workshop 3-4:30pm Thursday", "Workshop | 2027-01-07 15:00 | 90m"), ("Workshop 11-1pm", "Workshop | 2027-01-01 11:00 | 120m"),
+    ("Workshop 3pm-4:30", "Workshop | 2027-01-01 15:00 | 90m"), ("Party 10pm to 1am", "Party | 2027-01-01 22:00 | 180m"),
+    ("Sync 14:00-14:30", "Sync | 2027-01-01 14:00 | 30m"), ("Lunch noon", "Lunch | 2027-01-01 12:00 | 60m"), ("Review 2h 4pm", "Review | 2027-01-01 16:00 | 120m"),
+    ("Coffee Fri 3pm", "Coffee | 2027-01-01 15:00 | 60m"), ("Coffee Fri 8am", "Coffee | 2027-01-08 08:00 | 60m"), ("Coffee next Tue 8am", "Coffee | 2027-01-05 08:00 | 60m"),
+    ("Coffee next Fri 8am", "Coffee | 2027-01-08 08:00 | 60m"),
+    ("Trip on 2027-02-10", "Trip | 2027-02-10"), ("Trip 5th March 2028", "Trip | 2028-03-05"), ("Party Dec 31", "Party | 2027-12-31"), ("Leap Feb 29", "Leap | 2028-02-29"),
+    ("Bad Feb 30", "Bad Feb 30 | 2027-01-01"), ("May review", "May review | 2027-01-01"), ("Final score 3-4", "Final score 3-4 | 2027-01-01"),
+    ("Buy 3 apples", "Buy 3 apples | 2027-01-01"), ("Q3 planning 25:00", "Q3 planning 25:00 | 2027-01-01"), ("Sunset walk", "Sunset walk | 2027-01-01"),
+    ("Dinner tonight at 8", "Dinner | 2027-01-01 20:00 | 60m"), ("Dinner at 8 tonight", "Dinner | 2027-01-01 20:00 | 60m"), ("Dinner tonight 8", "Dinner | 2027-01-01 20:00 | 60m"),
+    ("Party tonight at 11", "Party | 2027-01-01 23:00 | 60m"), ("Drinks tomorrow night at 9", "Drinks | 2027-01-02 21:00 | 60m"), ("Gym tomorrow morning at 7", "Gym | 2027-01-02 07:00 | 60m"),
+    ("Run Sat morning 7:30", "Run | 2027-01-02 07:30 | 60m"), ("Movie night at 8", "Movie night | 2027-01-01 20:00 | 60m"), ("Night train 21:15", "Night train | 2027-01-01 21:15 | 60m"),
+    ("Saturday night party 9pm", "night party | 2027-01-02 21:00 | 60m"), ("Walk this evening at 6", "Walk | 2027-01-01 18:00 | 60m"),
+    ("Call at 3:30", "Call | 2027-01-01 15:30 | 60m"), ("Call at 03:30", "Call | 2027-01-01 03:30 | 60m"), ("Meet 2:00-3:00", "Meet | 2027-01-01 14:00 | 60m"),
+    ("Meet 11:00-1:00", "Meet | 2027-01-01 11:00 | 120m"), ("Call at 3.30pm", "Call | 2027-01-01 15:30 | 60m"), ("Meeting 3 p.m.", "Meeting | 2027-01-01 15:00 | 60m"),
+    ("Ship version 3.30", "Ship version 3.30 | 2027-01-01"), ("Buy 2m cable", "Buy 2m cable | 2027-01-01"), ("Review 24h race Saturday", "Review 24h race | 2027-01-02"),
+    ("Apply for 30 m loan tomorrow", "Apply for 30 m loan | 2027-01-02"), ("Call in 2 hours", "Call | 2027-01-01 11:49 | 60m"), ("Call in 30 min", "Call | 2027-01-01 10:19 | 60m"),
+    ("Call 2pm for 1h30m", "Call | 2027-01-01 14:00 | 90m"), ("Call 2pm 1h 30m", "Call | 2027-01-01 14:00 | 90m"), ("Call 2pm 1h30", "Call | 2027-01-01 14:00 | 90m"), ("Call 2pm 1.5 hours", "Call | 2027-01-01 14:00 | 90m"),
+    ("We sat down with Bob 3pm", "We sat down with Bob | 2027-01-01 15:00 | 60m"), ("Dinner Sat with Ana 7pm", "Dinner with Ana | 2027-01-02 19:00 | 60m"), ("brunch sun 11am", "brunch | 2027-01-03 11:00 | 60m"),
+    ("Meeting on Tuesday, January 5 at 3pm", "Meeting | 2027-01-05 15:00 | 60m"), ("Meeting Tue Jan 5 3pm", "Meeting | 2027-01-05 15:00 | 60m"),
+    ("Party 8pm-12", "Party | 2027-01-01 20:00 | 240m"), ("Class 9am-12", "Class | 2027-01-01 09:00 | 180m"),
+    ("Meeting 1/5 3pm", "Meeting | 2027-01-05 15:00 | 60m"), ("Trip 2/10/2028", "Trip | 2028-02-10"), ("1/2 day off", "1/2 day off | 2027-01-01"),
+    ("Buy 3 a day", "Buy 3 a day | 2027-01-01"),
+    ("3pm", "nothing"), ("  ", "nothing"), ("Tue 3pm Munich", "nothing"),
+] { expect(typed(text), want, text) }
+expect(typed("Dentist 2pm", chosen: date(2027, 1, 20)), "Dentist | 2027-01-20 14:00 | 60m", "without a day, it's the chosen one")
+expect(typed("Call 3pm Munich", chosen: date(2027, 1, 20)), "Call | 2027-01-20 21:00 | 60m | Munich", "and the city's own")
+expect(typed("Call Mon 9am New York", at: date(2027, 1, 5, 2)), "Call | 2027-01-11 21:00 | 60m | New York", "Monday afternoon in New York, so next Monday")
+
+// Video calls
+func call(_ fields: String?...) -> String? { VideoCall.link(in: fields)?.absoluteString }
+expect(call(nil, "https://us02web.zoom.us/j/123?pwd=a"), "https://us02web.zoom.us/j/123?pwd=a", "Zoom")
+expect(call("Find your number: https://us02web.zoom.us/u/abc\nJoin: https://us02web.zoom.us/j/9"), "https://us02web.zoom.us/j/9", "not the dial-in page")
+expect(call("<a href=\"https://meet.google.com/abc-defg-hij\">Join</a>"), "https://meet.google.com/abc-defg-hij", "in HTML")
+expect(call("https://eur01.safelinks.protection.outlook.com/?url=https%3A%2F%2Fteams.microsoft.com%2Fl%2Fmeetup-join%2F19x&data=1"), "https://teams.microsoft.com/l/meetup-join/19x", "through Outlook")
+expect(call("https://example.com/j/1", "http://zoom.us/j/1", "https://zoom.us.evil.com/j/1", "https://meet.google.com/"), nil, "not calls")
+
 // Every theme can be read.
 func contrast(_ a: Color, _ b: Color) -> Double {
     func light(_ c: Color) -> Double {
