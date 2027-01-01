@@ -1,0 +1,160 @@
+/* Host Grotesk for the page. The calendar keeps the app's own Lucida Grande and Trebuchet, which every Mac has. */
+@font-face { font-family: "Host Grotesk"; src: url(host-grotesk.woff2) format("woff2"); font-weight: 300 800; font-display: swap; }
+:root { --ink: #1b1b1f; --fog: #f4f4f5; --barh: 40px; --page: #dc2f26; --onpage: #fff; }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 56px; -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--fog); color: var(--ink); font: 450 19px/1.5 "Host Grotesk", system-ui, sans-serif; letter-spacing: -.01em; overflow-x: clip; }
+h1, h2, p, ul, ol { margin: 0; } ul, ol { padding: 0; list-style: none; }
+h1, h2 { font-weight: 800; letter-spacing: -.045em; line-height: .96; text-wrap: balance; }
+h2 { font-size: clamp(38px, 5.2vw, 76px); }
+p { text-wrap: pretty; }
+a { color: inherit; text-underline-offset: .18em; }
+button { font: inherit; letter-spacing: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+svg { display: block; fill: currentColor; } .ln { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.wrap { max-width: 1440px; margin: 0 auto; padding-inline: clamp(20px, 3.4vw, 56px); }
+.btn { display: inline-flex; align-items: center; min-height: 58px; padding: 0 30px; border: 0; border-radius: 99px; background: var(--ink); color: #fff; font-weight: 700; font-size: 19px; text-decoration: none; transition: transform .12s; }
+.btn:active { transform: scale(.97); } .btn:focus-visible { outline-color: var(--ink); }
+.soon .live, html:not(.soon) .wait { display: none; }
+
+/* ── The menu bar ── */
+.bar { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 22px; height: var(--barh); padding-inline: clamp(14px, 1.6vw, 26px); background: var(--ink); color: #fff; font-size: 15px; font-weight: 500; white-space: nowrap; }
+.bar a { display: flex; align-items: center; height: 100%; text-decoration: none; } .bar a:hover { text-decoration: underline; }
+.bar .brand { font-weight: 800; }
+.gap { flex: 1; }
+.icon { display: grid; place-items: center; width: 40px; height: 32px; margin-right: -12px; padding: 0; border: 0; border-radius: 7px; background: none; }
+.icon svg { width: 25px; height: 24px; } .icon[aria-expanded="true"] { background: rgba(255, 255, 255, .22); } .icon:focus-visible { outline-offset: -2px; }
+.wifi { width: 20px; height: 15px; } #clock { font-variant-numeric: tabular-nums; }
+
+/* ── Hero ── */
+.hero { background: var(--page); color: var(--onpage); transition: background-color .3s, color .3s; }
+.hero .wrap { --s: 1; display: grid; grid-template-columns: minmax(0, 1fr) calc(738px * var(--s)); gap: 24px clamp(24px, 3vw, 48px); min-height: min(740px, calc(100vh - var(--barh))); align-items: start; }
+.pitch { align-self: center; padding-block: 40px 56px; }
+h1 { font-size: clamp(56px, 7.1vw, 106px); line-height: .9; letter-spacing: -.045em; }
+.pitch p { margin-top: 28px; font-size: 21px; max-width: 38ch; }
+.pitch .get { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 20px; font-size: 16px; line-height: 1.35; }
+.slot { min-width: 0; }
+.drop { min-height: calc(330px * var(--s)); }
+.under { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px 28px; padding-block: 26px 48px; }
+.hint { font-size: 24px; font-weight: 700; letter-spacing: -.03em; min-height: 1.5em; }
+.dress { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
+.themes { display: flex; gap: 2px; }
+.themes button { width: 44px; height: 44px; padding: 7px; border: 0; border-radius: 50%; background: none; }
+.themes i { display: block; height: 100%; border-radius: 50%; background: linear-gradient(135deg, var(--a) 50%, var(--b) 50%); box-shadow: 0 0 0 2px var(--onpage); }
+.themes [aria-pressed="true"] { padding: 2px; }
+#dark { min-height: 44px; padding: 0 18px; border: 2px solid currentColor; border-radius: 99px; background: none; font-size: 16px; font-weight: 600; }
+#dark[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+
+/* ── Kalends itself. Every size is the app's, times --s ── */
+.kal { display: flex; align-items: flex-start; width: calc(738px * var(--s)); filter: drop-shadow(0 14px 26px rgba(0, 0, 0, .28)); font: calc(12.5px * var(--s))/1.25 "Trebuchet MS", sans-serif; letter-spacing: 0; }
+.shut .kal { display: none; }
+.kal button { padding: 0; border: 0; background: none; } .kal button:focus-visible { outline: 2px solid #2f8cff; outline-offset: -2px; }
+.month-view { width: calc(438px * var(--s)); flex: none; background: var(--cell); font-family: "Lucida Grande", "Lucida Sans Unicode", "Host Grotesk", sans-serif; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .4); }
+.head { height: calc(48px * var(--s)); background: linear-gradient(var(--h1), var(--h2)); color: var(--ht); }
+.top { display: flex; align-items: center; height: calc(31px * var(--s)); padding-inline: calc(4px * var(--s)); }
+.top strong { flex: 1; text-align: center; font-size: calc(17px * var(--s)); }
+.b { display: grid; place-items: center; width: calc(28px * var(--s)); height: calc(28px * var(--s)); } .b svg { width: calc(14px * var(--s)); height: calc(14px * var(--s)); }
+.names, .grid { display: grid; grid-template-columns: calc(25px * var(--s)) repeat(7, 1fr); } .names { text-align: center; font-size: calc(9px * var(--s)); line-height: calc(17px * var(--s)); }
+.wk, .day { height: calc(47px * var(--s)); border-top: .5px solid var(--line); }
+.wk { display: grid; place-items: center; background: var(--wk); color: var(--wkn); font-size: calc(8.5px * var(--s)); }
+.day { position: relative; color: var(--num); font-size: calc(18px * var(--s)); text-align: left; font-family: inherit; }
+.day > span { position: absolute; left: calc(6px * var(--s)); top: calc(2px * var(--s)); line-height: 1.25; }
+.day.out { background: var(--out); color: var(--outn); box-shadow: inset 0 0 0 .75px var(--outl); }
+.day.today { color: var(--today); font-weight: 700; }
+.kal .day.on { background: var(--flat); color: var(--pn); box-shadow: none; } .kal .day.on.today { color: var(--pt); }
+.day > i { position: absolute; left: 0; right: 0; bottom: calc(7px * var(--s)); display: flex; justify-content: center; gap: calc(2.5px * var(--s)); }
+.day u { width: calc(5.5px * var(--s)); height: calc(5.5px * var(--s)); border-radius: 50%; box-shadow: inset 0 0 0 .5px rgba(0, 0, 0, .3); }
+.side { width: calc(300px * var(--s)); flex: none; background: var(--s1); color: var(--st); box-shadow: inset 0 0 0 1px var(--sl); }
+.side small { color: var(--sf); font-size: calc(11px * var(--s)); }
+.bar-top { display: flex; align-items: center; height: calc(26px * var(--s)); padding: 0 calc(5px * var(--s)) 0 calc(9px * var(--s)); background: var(--s2); border: 1px solid var(--sl); color: var(--sf); font-size: calc(12px * var(--s)); }
+.bar-top span { flex: 1; white-space: nowrap; } .bar-top .b { width: calc(23px * var(--s)); } .lit { color: var(--st); }
+.events { padding: calc(2px * var(--s)) 0; border-bottom: 1px solid var(--sl); }
+.event { display: flex; align-items: center; gap: calc(7px * var(--s)); padding: calc(4.5px * var(--s)) calc(7px * var(--s)); } .event > span:nth-child(2) { flex: 1; }
+.tag { padding: calc(2px * var(--s)) calc(5px * var(--s)); border-radius: calc(4.5px * var(--s)); font-size: calc(11.5px * var(--s)); white-space: nowrap; }
+.join, .kal .join { display: inline-flex; align-items: center; gap: .35em; padding: .25em .7em; border: 0; border-radius: 99px; background: #1f8a3b; color: #fff; font: .9em "Trebuchet MS", sans-serif; white-space: nowrap; } .join svg { width: 1.1em; height: .8em; }
+.clocks { padding: calc(4px * var(--s)) 0; }
+.city { display: grid; grid-template-columns: 1fr auto auto calc(42px * var(--s)) calc(44px * var(--s)); align-items: baseline; gap: 0 calc(5px * var(--s)); padding: calc(2.5px * var(--s)) calc(9px * var(--s)); font-variant-numeric: tabular-nums; }
+.city.off { opacity: .55; } .city .apart { text-align: right; } .city .then { grid-column: 1 / 5; text-align: right; font-size: calc(9.5px * var(--s)); }
+.sky { display: inline-flex; align-items: center; justify-content: flex-end; gap: .25em; font-size: .92em; } .sky svg { width: 1.15em; height: 1.15em; }
+.add { padding: calc(8px * var(--s)); border-bottom: 1px solid var(--sl); }
+.add input { width: 100%; padding: calc(4px * var(--s)) calc(6px * var(--s)); border: 1px solid var(--sl); border-radius: calc(5px * var(--s)); background: var(--s2); color: var(--st); font: calc(13px * var(--s)) "Trebuchet MS", sans-serif; } .add input::placeholder { color: var(--sf); opacity: .8; } .add input:focus-visible { outline: 2px solid #2f8cff; outline-offset: 0; }
+.draft > * { display: block; } .draft b { margin-top: calc(5px * var(--s)); font-weight: 400; } .draft .go { display: flex; align-items: center; justify-content: space-between; margin-top: calc(5px * var(--s)); }
+.go span { display: flex; align-items: center; gap: .4em; } .go u { width: calc(8px * var(--s)); height: calc(8px * var(--s)); border-radius: 50%; background: #d936f2; }
+.kal .go button { padding: calc(3px * var(--s)) calc(9px * var(--s)); border-radius: calc(5px * var(--s)); background: linear-gradient(var(--h1), var(--h2)); color: var(--ht); font-size: calc(11.5px * var(--s)); }
+.kal.compact { flex-direction: column-reverse; align-items: flex-end; } .compact .side { width: calc(438px * var(--s)); }
+
+/* Pinned, or opened from the menu bar further down: it leaves the hero and hangs from the bar. */
+.float .kal { position: fixed; z-index: 20; top: var(--barh); right: max(clamp(20px, 3.4vw, 56px), calc((100vw - 1440px) / 2 + 56px)); }
+.far .kal { --s: .82; right: 18px; filter: drop-shadow(0 18px 40px rgba(0, 0, 0, .4)); }
+
+/* ── Sections ── */
+section { padding-block: clamp(72px, 9vw, 136px); }
+section p { max-width: 54ch; }
+.type { background: var(--ink); color: #fff; }
+.type .wrap { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 48px clamp(40px, 6vw, 96px); align-items: center; }
+.type p { margin-top: 24px; }
+.type input { width: 100%; margin-top: 34px; padding: 12px 0; border: 0; border-bottom: 3px solid #fff; border-radius: 0; background: none; color: #fff; font: 600 clamp(21px, 2.3vw, 32px)/1.3 "Host Grotesk", sans-serif; letter-spacing: -.03em; outline: none; } .type input::placeholder { color: #9b9ba4; opacity: 1; } .type input:focus { border-color: var(--flat, #e6af45); }
+.tries { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+.tries button { min-height: 44px; padding: 8px 18px; border: 0; border-radius: 99px; background: #34343b; font-size: 16px; } .tries button:hover { background: #4a4a53; }
+/* What was typed, as a page of a calendar */
+.leaf { display: flex; flex-direction: column; min-height: clamp(400px, 38vw, 540px); border-radius: 28px; overflow: hidden; background: #fff; color: var(--ink); }
+.date { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; background: var(--page); color: var(--onpage); font-size: 23px; font-weight: 700; transition: background-color .3s; }
+.date b { font-size: clamp(170px, 19vw, 290px); font-weight: 800; line-height: .88; letter-spacing: -.07em; }
+.plan { padding: 24px 30px 28px; min-height: 142px; } .plan strong { display: block; font-size: 27px; line-height: 1.15; letter-spacing: -.035em; overflow-wrap: anywhere; } .leaf .plan p { margin-top: 6px; } .leaf .there { color: #66666e; }
+.leaf .none { margin: auto; font-size: 27px; font-weight: 700; }
+
+.world { background: #fff; } .lead { margin-top: 24px; }
+.cities { margin-top: clamp(36px, 5vw, 64px); border-top: 3px solid var(--ink); }
+.cities li { display: grid; grid-template-columns: 1.1fr 1.25fr 1fr 1.3fr; align-items: center; gap: 4px 20px; padding-block: 14px; border-bottom: 1px solid #d5d5da; transition: opacity .3s; }
+.cities b { font-size: clamp(22px, 2.3vw, 32px); letter-spacing: -.035em; line-height: 1.1; } .when { font-size: clamp(44px, 5.6vw, 84px); font-weight: 800; line-height: 1; letter-spacing: -.055em; font-variant-numeric: tabular-nums; } .when small { margin-left: .25em; font-size: .3em; font-weight: 600; letter-spacing: -.02em; }
+.cities .off b, .cities .off .when { color: #a3a3ab; } .cities .off .apart, .cities .off .mood { color: #66666e; }
+.apart em { display: block; font-style: normal; font-weight: 700; color: var(--ink); } .cities .mood { display: flex; align-items: center; gap: 14px; } .cities .sky { flex: none; min-width: 62px; justify-content: flex-start; font-size: 19px; }
+.shift { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; margin-top: 32px; max-width: none; } .shift button { min-height: 48px; padding: 0 22px; border: 0; border-radius: 99px; background: var(--ink); color: #fff; font-weight: 600; } .shift button:focus-visible { outline-color: var(--ink); }
+
+.stay { background: var(--flat); color: var(--ink); transition: background-color .3s; }
+.stay .wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 56px clamp(40px, 7vw, 120px); } .stay h2 { font-size: clamp(36px, 4.3vw, 62px); } .stay p { margin-top: 22px; } .stay .btn { margin-top: 28px; }
+.stay .row { display: flex; align-items: center; gap: 14px; max-width: 480px; min-height: 66px; margin-top: 28px; padding: 10px 12px 10px 16px; border-radius: 16px; background: #262626; color: #ededed; font: 20px "Trebuchet MS", sans-serif; letter-spacing: 0; } .row > span:nth-child(2) { flex: 1; } .row .tag { --s: 1; background: #34b856; color: #000; font-size: 17px; padding: 3px 8px; border-radius: 7px; } .row .join { min-height: 44px; padding-inline: 16px; }
+
+/* Two weeks, where the days that matter are the facts */
+.month ol { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; margin-top: clamp(36px, 5vw, 64px); background: #d5d5da; border: 3px solid #d5d5da; }
+.month li { min-height: clamp(170px, 17vw, 240px); padding: 12px 14px 16px; background: var(--fog); color: #b2b2ba; font-size: 16px; line-height: 1.3; }
+.month b { display: block; margin-bottom: 8px; font-size: clamp(34px, 3.6vw, 54px); font-weight: 800; line-height: 1; letter-spacing: -.05em; }
+.month .on { background: #fff; color: var(--ink); } .month .on b { color: var(--page); } [data-theme="paper"] .month .on b { color: #be2b22; }
+
+.wear { background: #fff; } .wear .wrap { display: grid; grid-template-columns: 1fr 1.25fr; gap: 40px clamp(40px, 6vw, 96px); align-items: center; } .wear p { margin-top: 20px; }
+.icons { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.icons button { display: grid; place-items: center; aspect-ratio: 1; padding: 0; border: 0; border-radius: 28px; background: #e4e4e8; } .icons button:nth-child(odd) { background: var(--ink); color: #fff; } .icons svg { width: 58%; } .icons [aria-pressed="true"] { box-shadow: 0 0 0 4px #fff, 0 0 0 9px var(--page); } .icons button:focus-visible { outline-color: #2f8cff; }
+
+.story { background: var(--ink); color: #fff; } .story .wrap { display: grid; grid-template-columns: 1.15fr 1fr; gap: 32px clamp(40px, 6vw, 96px); align-items: start; } .story p + p { margin-top: 20px; }
+.install { background: var(--page); color: var(--onpage); transition: background-color .3s, color .3s; } .install h2 { font-size: clamp(46px, 7vw, 108px); line-height: .9; } .install .wrap { display: grid; grid-template-columns: 1.2fr 1fr; gap: 36px clamp(40px, 6vw, 96px); align-items: center; }
+.install p + p, .install div > p:not(:first-child), .cmd { margin-top: 18px; } .big { font-size: 27px; font-weight: 700; line-height: 1.2; letter-spacing: -.03em; }
+.cmd { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 14px 14px 20px; border-radius: 16px; background: var(--ink); color: #fff; } .cmd code { font: 15px/1.7 ui-monospace, "SF Mono", Menlo, monospace; white-space: pre-line; letter-spacing: 0; } .cmd button { min-height: 44px; min-width: 96px; border: 0; border-radius: 99px; background: #fff; color: var(--ink); font-size: 16px; font-weight: 700; }
+
+.kin h2 { max-width: 20ch; font-size: clamp(32px, 3.8vw, 54px); } .kin ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 34px 40px; margin-block: clamp(32px, 4vw, 52px) 40px; }
+.kin li a { display: flex; align-items: center; gap: 18px; text-decoration: none; font-size: 17px; line-height: 1.35; } .kin img { flex: none; border-radius: 15px; } .kin b { display: block; font-size: 21px; letter-spacing: -.03em; } .kin li a:hover b { text-decoration: underline; }
+footer { padding-block: 34px; background: var(--ink); color: #c6c6cd; font-size: 15px; } footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 40px; } footer p { max-width: 62ch; }
+
+@media (min-width: 1480px) { .hero .wrap { --s: 1.06; } }
+@media (max-width: 1420px) { .hero .wrap { --s: .88; } }
+@media (max-width: 1240px) { .hero .wrap { --s: .82; } h1 { font-size: clamp(52px, 6.5vw, 82px); } .pitch p { font-size: 19px; } .hero .wrap { min-height: 0; } .pitch { padding-block: 52px 52px; } .month li { font-size: 15px; padding: 10px; } }
+/* Upright iPad and smaller: the calendar hangs first, and the pitch is under it. */
+@media (max-width: 1023px) {
+  .hero .wrap { --s: 1; grid-template-columns: minmax(0, 1fr); gap: 0; justify-items: center; } .slot { order: -1; width: calc(738px * var(--s)); max-width: 100%; } .pitch { width: 100%; padding-block: 12px 64px; } .under { padding-block: 22px 24px; } h1 { font-size: clamp(60px, 13.2vw, 116px); }
+  .type .wrap, .stay .wrap, .wear .wrap, .story .wrap, .install .wrap { grid-template-columns: minmax(0, 1fr); }
+  .month ol { grid-template-columns: repeat(2, minmax(0, 1fr)); } .month li { min-height: 132px; font-size: 18px; } .month li:not(.on) { display: none; }
+  .cities li { grid-template-columns: 1fr 1.3fr 1fr; } .cities .mood { grid-column: 1 / 4; } .kin ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .float .kal { right: calc((100vw - 738px * var(--s)) / 2); } .far .kal { right: 14px; }
+}
+@media (max-width: 779px) {
+  body { font-size: 18px; } .bar { gap: 14px; } .bar a[href="#type"], .wifi { display: none; } .icon { margin-right: -4px; }
+  .hero .wrap { --s: var(--fit, .8); } .slot { width: 100%; } .drop { min-height: 0; } .kal { flex-direction: column-reverse; width: 100%; } .kal .side { width: 100%; --s: max(var(--fit, .8), 1.05); } .month-view { width: 100%; }
+  .add input { font-size: 16px; }
+  .hint { font-size: 21px; min-height: 1.3em; line-height: 1.3; } .under { gap: 12px; } .themes { margin-left: -6px; } .pitch .get { align-items: flex-start; flex-direction: column; }
+  /* Pinned on a phone, it's the two weeks without the day's list, so there's room to read. */
+  .float .kal { left: 20px; right: 20px; width: auto; } .far .kal { --s: var(--fit, .8); } .float .kal .side { width: 100%; } .far .kal .side { display: none; }
+  .leaf { min-height: 380px; } .plan { padding: 20px 22px 24px; }
+  .cities li { grid-template-columns: 1fr auto; padding-block: 16px; } .cities .when { text-align: right; } .cities .mood { grid-column: auto; grid-row: 2; grid-column: 1; } .cities .apart { grid-column: 2; grid-row: 2; text-align: right; } .cities .mood { gap: 8px; line-height: 1.25; } .cities .sky { min-width: 52px; }
+  .icons { grid-template-columns: repeat(2, 1fr); } .kin ul { grid-template-columns: minmax(0, 1fr); gap: 24px; } .cmd { flex-direction: column; align-items: stretch; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }

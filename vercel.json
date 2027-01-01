@@ -1,0 +1,14 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "",
+  "buildCommand": "",
+  "outputDirectory": "site",
+  "rewrites": [
+    { "source": "/weather", "destination": "https://api.open-meteo.com/v1/forecast" }
+  ],
+  "redirects": [
+    { "source": "/appcast.xml", "destination": "https://github.com/cesarnml/kalends/releases/latest/download/appcast.xml", "permanent": false },
+    { "source": "/Kalends.dmg", "destination": "https://github.com/cesarnml/kalends/releases/latest/download/Kalends.dmg", "permanent": false }
+  ]
+}

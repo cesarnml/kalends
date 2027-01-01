@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en" class="soon">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kalends: your menu bar has a date</title>
+<meta name="description" content="A free menu bar calendar for your Mac. Type plans the way you’d text them, see who’s awake in Munich, and look very good doing it.">
+<link rel="canonical" href="https://trykalends.vercel.app/">
+<link rel="icon" href="favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#1b1b1f">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Kalends">
+<meta property="og:url" content="https://trykalends.vercel.app/">
+<meta property="og:title" content="Your menu bar has a date">
+<meta property="og:description" content="Kalends is a free menu bar calendar for your Mac. Play with it right on the page.">
+<meta property="og:image" content="https://trykalends.vercel.app/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The words: Your menu bar has a date. Beside them, the Kalends calendar in red.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="host-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site.css">
+<script type="module" src="site.js"></script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="gear" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M8.6 1h2.8l.5 2.3 1.6.7 2-1.3 2 2-1.3 2 .7 1.6 2.1.5v2.4l-2.1.5-.7 1.6 1.3 2-2 2-2-1.3-1.6.7-.5 2.3H8.6l-.5-2.3-1.6-.7-2 1.3-2-2 1.3-2-.7-1.6L1 11.200V8.800l2.100-.5.7-1.600-1.300-2 2-2 2 1.300 1.600-.7zM10 7a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></symbol>
+  <symbol id="left" viewBox="0 0 20 20"><path d="M12.500 4 6.500 10l6 6" class="ln"/></symbol>
+  <symbol id="right" viewBox="0 0 20 20"><path d="m7.500 4 6 6-6 6" class="ln"/></symbol>
+  <symbol id="left2" viewBox="0 0 20 20"><path d="M9.500 4 3.500 10l6 6M16.500 4l-6 6 6 6" class="ln"/></symbol>
+  <symbol id="right2" viewBox="0 0 20 20"><path d="m10.500 4 6 6-6 6M3.500 4l6 6-6 6" class="ln"/></symbol>
+  <symbol id="fold" viewBox="0 0 20 20"><path d="M2 10h16M10 1v5M7.500 4 10 6.500 12.500 4M10 19v-5M7.500 16l2.500-2.500 2.500 2.500" class="ln"/></symbol>
+  <symbol id="plus" viewBox="0 0 20 20"><path d="M10 3v14M3 10h14" class="ln"/></symbol>
+  <symbol id="pin" viewBox="0 0 20 20"><path d="M6 2h8M7.500 2.500 7 9l-3 3.500h12L13 9l-.5-6.500M10 12.500V19" class="ln"/></symbol>
+  <symbol id="pinned" viewBox="0 0 20 20"><path d="M6 2h8M10 12.500V19" class="ln"/><path d="M7.200 2h5.600l.4 7 3.300 4h-13l3.300-4z"/></symbol>
+  <symbol id="video" viewBox="0 0 20 14"><rect x="0" y="1" width="13" height="12" rx="3"/><path d="M14.500 5.500 20 2v10l-5.500-3.500z"/></symbol>
+  <symbol id="sun" viewBox="0 0 20 20"><circle cx="10" cy="10" r="4.300"/><path d="M10 1v2.500M10 16.500V19M1 10h2.500M16.500 10H19M3.600 3.600l1.800 1.800M14.600 14.600l1.800 1.800M16.400 3.600l-1.800 1.800M5.400 14.600l-1.800 1.800" class="ln"/></symbol>
+  <symbol id="moon" viewBox="0 0 20 20"><path d="M16.500 12.500A7.500 7.500 0 0 1 7.500 3.500a7.500 7.500 0 1 0 9 9z"/></symbol>
+  <symbol id="cloud" viewBox="0 0 20 20"><path d="M5.500 15.500a4 4 0 0 1-.3-8 5.300 5.300 0 0 1 10-.2 4.100 4.100 0 0 1-.7 8.200z"/></symbol>
+  <symbol id="rain" viewBox="0 0 20 20"><path d="M5.500 11.500a3.700 3.700 0 0 1-.3-7.400 5 5 0 0 1 9.600-.2 3.800 3.800 0 0 1-.3 7.600z"/><path d="m6.500 14-1 3.500M10.500 14l-1 3.500M14.500 14l-1 3.500" class="ln"/></symbol>
+  <symbol id="snow" viewBox="0 0 20 20"><path d="M5.500 11.500a3.700 3.700 0 0 1-.3-7.400 5 5 0 0 1 9.600-.2 3.800 3.800 0 0 1-.3 7.600z"/><circle cx="6" cy="15" r="1.100"/><circle cx="10" cy="17.500" r="1.100"/><circle cx="14" cy="15" r="1.100"/></symbol>
+  <symbol id="storm" viewBox="0 0 20 20"><path d="M5.500 11.500a3.700 3.700 0 0 1-.3-7.400 5 5 0 0 1 9.600-.2 3.800 3.800 0 0 1-.3 7.600z"/><path d="m10.500 12-3 4h3l-1.500 3.500" class="ln"/></symbol>
+</svg>
+
+<!-- The page wears a menu bar, and Kalends drops from it. -->
+<nav class="bar" aria-label="Main">
+  <a class="brand" href="#top">Kalends</a>
+  <a href="#type">Features</a>
+  <a href="#get">Get Kalends</a>
+  <span class="gap"></span>
+  <button type="button" class="icon" id="icon" aria-expanded="true" aria-controls="kal" aria-label="Kalends, in the menu bar"></button>
+  <svg class="wifi" viewBox="0 0 24 18" aria-hidden="true"><path d="M2 6.500a14.500 14.500 0 0 1 20 0M5.800 10.400a9 9 0 0 1 12.400 0" class="ln"/><circle cx="12" cy="14.600" r="2"/></svg>
+  <time id="clock"></time>
+</nav>
+
+<header class="hero" id="top"><div class="wrap">
+  <div class="pitch">
+    <h1>Your menu bar has a date</h1>
+    <p>Kalends is the calendar that drops from the top of your Mac looking like it got dressed for the occasion. Free, fast and never late.</p>
+    <p class="get"><a class="btn live" href="/Kalends.dmg">Download for Mac</a><a class="btn wait" href="#get">Get Kalends</a><span>Free, for Apple silicon Macs<br>on macOS 14 or later</span></p>
+  </div>
+  <div class="slot">
+    <div class="drop" id="drop"><div class="kal" id="kal" role="group" aria-label="Kalends, to play with. Its events are made up."></div></div>
+    <div class="under">
+      <p class="hint" id="hint" role="status"></p>
+      <div class="dress">
+        <div class="themes" id="themes" role="group" aria-label="Theme"></div>
+        <button type="button" id="dark" aria-pressed="false">Dark days</button>
+      </div>
+    </div>
+  </div>
+</div></header>
+
+<main>
+<section class="type" id="type"><div class="wrap">
+  <div class="words">
+    <h2>Type it like you’d text it</h2>
+    <p>Who, when, where. Kalends works out the rest, even what 3pm in Munich means for your Tuesday night. Press return and it’s in Apple Calendar.</p>
+    <label class="sr" for="line">Type a plan</label>
+    <input id="line" type="text" autocomplete="off" autocapitalize="sentences" spellcheck="false" maxlength="90" placeholder="Call with Luca Tue 3pm Munich">
+    <div class="tries" id="tries" role="group" aria-label="Plans to try">
+      <button type="button">Call with Luca Tue 3pm Munich</button>
+      <button type="button">Dinner tonight 8</button>
+      <button type="button">Gym tomorrow 7-8am</button>
+      <button type="button">Nap in 2 hours for 30 min</button>
+      <button type="button">Mom’s birthday May 9</button>
+    </div>
+  </div>
+  <div class="leaf" id="leaf" aria-live="polite"></div>
+</div></section>
+
+<section class="world" id="world"><div class="wrap">
+  <h2>Know who’s awake before you call</h2>
+  <p class="lead">Up to eight cities sit beside your month, with the time, the weather and how far ahead or behind they are. The faded ones are off the clock. Let them be.</p>
+  <ul class="cities" id="cities"></ul>
+  <p class="shift"><span id="shift"></span> <button type="button" id="jump"></button></p>
+</div></section>
+
+<section class="stay" id="stay"><div class="wrap">
+  <div>
+    <h2>Clingy, when you want it to be</h2>
+    <p>Pin Kalends and it stays put while you work in everything else. Unpin it and it’s gone the moment you look away.</p>
+    <button type="button" class="btn" id="pinme" aria-pressed="false">Pin it to this page</button>
+  </div>
+  <div>
+    <h2>Join, and you’re in</h2>
+    <p>Zoom, Meet, Teams, Webex or FaceTime: the button is right on the event. No digging through the invite while five people wait.</p>
+    <p class="row"><span class="tag">3:00 PM</span><span>Call with Luca</span><button type="button" class="join" id="joinme"><svg aria-hidden="true"><use href="#video"/></svg><span>Join</span></button></p>
+  </div>
+</div></section>
+
+<section class="month"><div class="wrap">
+  <h2>A very busy month for a free app</h2>
+  <ol>
+    <li class="on"><b>1</b>line of typing adds an event</li>
+    <li class="on"><b>2</b>weeks in the compact view, for small screens and short attention spans</li>
+    <li class="on"><b>3</b>looks for the day you pick: solid, outlined or brushed</li>
+    <li class="on"><b>4</b>menu bar icons, two in color and two in black and white</li>
+    <li><b>5</b></li>
+    <li class="rest"><b>6</b></li>
+    <li class="on rest"><b>7</b>themes, one for each day of the week</li>
+    <li class="on"><b>8</b>world clocks, if you know people everywhere</li>
+    <li class="on"><b>9</b>number keys, each showing one of your calendars on its own</li>
+    <li><b>10</b></li>
+    <li><b>11</b></li>
+    <li><b>12</b></li>
+    <li class="rest"><b>13</b></li>
+    <li class="on rest"><b>14</b>is the oldest macOS it runs on. Every newer one works too</li>
+  </ol>
+</div></section>
+
+<section class="wear" id="wear"><div class="wrap">
+  <div>
+    <h2>So, what will it wear?</h2>
+    <p>Pick one and look up. Your menu bar just changed.</p>
+  </div>
+  <div class="icons" id="icons" role="group" aria-label="Menu bar icon"></div>
+</div></section>
+
+<section class="story"><div class="wrap">
+  <h2>A comeback two thousand years in the making</h2>
+  <div>
+    <p>The Romans called the 1st of every month the kalends. It’s where the word calendar comes from, and it’s when the bills were due.</p>
+    <p>Much later, a little red calendar called Calendars lived in the Mac’s menu bar. Nothing else looked as good. But it was built for Intel Macs, and macOS 28 leaves those apps behind. I tried every other menu bar calendar I could find, and kept missing the red one.</p>
+    <p>So I made Kalends: new inside, built for Apple silicon, and still the best-dressed thing in the bar.</p>
+  </div>
+</div></section>
+
+<section class="install" id="get"><div class="wrap">
+  <h2>Go on, make it a date</h2>
+  <div>
+    <p class="live"><a class="btn" href="/Kalends.dmg">Download for Mac</a></p>
+    <p class="wait big">The download opens on this page very soon.</p>
+    <div class="live">
+      <p>Or with Homebrew:</p>
+      <div class="cmd"><code>brew tap cesarnml/kalends
+brew trust cesarnml/kalends
+brew install --cask kalends</code><button type="button" id="copy">Copy</button></div>
+    </div>
+    <p>Free, for Apple silicon Macs on macOS 14 or later. Notarized by Apple, and it keeps itself up to date.</p>
+    <p>Kalends reads the calendars already on your Mac, Google and iCloud included. Your events stay there.</p>
+  </div>
+</div></section>
+
+<section class="kin"><div class="wrap">
+  <h2>I made these apps because I needed them. Maybe you do too.</h2>
+  <ul>
+    <li><a href="https://ninjaclipy.vercel.app"><img src="apps/ninjaclipy.svg" width="64" height="64" loading="lazy" alt=""><span><b>NinjaClipy</b>Copy a few screenshots, paste them all at once</span></a></li>
+    <li><a href="https://vpnswitch.vercel.app"><img src="apps/vpnswitch.webp" width="64" height="64" loading="lazy" alt=""><span><b>VPNSwitch</b>One switch for NordVPN and Tailscale</span></a></li>
+    <li><a href="https://speakit-mod.vercel.app"><img src="apps/speakit.svg" width="64" height="64" loading="lazy" alt=""><span><b>SpeakIt</b>Claude Code reads its replies aloud</span></a></li>
+    <li><a href="https://atlasbar.vercel.app"><img src="apps/atlas-bar.svg" width="64" height="64" loading="lazy" alt=""><span><b>AtlasBar</b>Let AtlasBar shoulder your Claude context</span></a></li>
+    <li><a href="https://codogotchi.app"><img src="apps/codogotchi.webp" width="64" height="64" loading="lazy" alt=""><span><b>Codogotchi</b>A menu bar pet for your coding agents</span></a></li>
+    <li><a href="https://getfantastic.vercel.app"><img src="apps/fantastic.svg" width="64" height="64" loading="lazy" alt=""><span><b>Fantastic</b>Start your Mac’s fans before your lap notices</span></a></li>
+  </ul>
+  <p>All of them are free. Made by <a href="https://codewithcesar.blog">Cesar</a>.</p>
+</div></section>
+</main>
+
+<footer><div class="wrap">
+  <p>The events on this page are made up. The clocks and <a href="https://open-meteo.com/">Open-Meteo’s weather</a> are real.</p>
+  <p>Kalends is a new app with its own code and artwork, and isn’t connected to Qbix, who made Calendars.</p>
+</div></footer>
+<noscript><style>.slot,.type,.world .cities,.shift,.wear{display:none}</style></noscript>
+</body>
+</html>
